@@ -1,0 +1,88 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ===== Clinical Pulse tokens ===== */
+:root {
+  --surface: #f9f9ff;
+  --surface-muted: #f0f4f5;
+  --surface-container: #ffffff;
+  --surface-container-high: #e7e8f0;
+  --on-surface: #191c21;
+  --on-surface-variant: #424752;
+  --clinical-gray: #768692;
+  --outline: #c2c6d4;
+  --outline-variant: #e1e2ea;
+  --inverse-surface: #2e3037;
+  --inverse-on-surface: #eff0f8;
+
+  --nhs-blue: #005eb8;
+  --nhs-dark-blue: #002f5f;
+  --nhs-tint: #e8f1fa;
+  --on-nhs-tint: #00478d;
+  --primary-fixed: #d6e3ff;
+
+  --danger: #da291c;
+  --danger-outline: #f4bdb8;
+  --danger-container: #fdecea;
+  --on-danger-container: #93000a;
+
+  --warn: #b45309;
+  --warn-outline: #fcd9a8;
+  --warn-container: #fdf6e9;
+  --on-warn-container: #78350f;
+
+  --success: #15803d;
+}
+
+.dark {
+  --surface: #101318;
+  --surface-muted: #1b1f26;
+  --surface-container: #171b21;
+  --surface-container-high: #242931;
+  --on-surface: #e3e5ea;
+  --on-surface-variant: #c3c7d1;
+  --clinical-gray: #8d95a1;
+  --outline: #3d434c;
+  --outline-variant: #2a2f37;
+  --inverse-surface: #e3e5ea;
+  --inverse-on-surface: #191c21;
+
+  --nhs-blue: #2b7dd0;
+  --nhs-dark-blue: #1b5fa5;
+  --nhs-tint: #16324f;
+  --on-nhs-tint: #cfe0f7;
+  --primary-fixed: #cfe0f7;
+
+  --danger: #ef6a5e;
+  --danger-outline: #6d201a;
+  --danger-container: #34120f;
+  --on-danger-container: #ffb4ab;
+
+  --warn: #e0a458;
+  --warn-outline: #5c3d13;
+  --warn-container: #2b2109;
+  --on-warn-container: #f5d9a8;
+
+  --success: #45a06a;
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  background-color: var(--surface);
+  color: var(--on-surface);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* themed focus, never the browser default */
+:focus-visible {
+  outline: 2px solid var(--nhs-blue);
+  outline-offset: 2px;
+}
+::selection {
+  background: var(--nhs-tint);
+  color: var(--on-nhs-tint);
+}
