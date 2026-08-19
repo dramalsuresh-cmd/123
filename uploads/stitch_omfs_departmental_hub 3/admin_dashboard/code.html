@@ -1,0 +1,296 @@
+<!DOCTYPE html><html class="h-full" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>NHS OMFS - Admin Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&amp;family=JetBrains+Mono:wght@600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "nhs-success-green": "#0072CE",
+                      "tertiary": "#43484a",
+                      "on-tertiary-fixed-variant": "#424849",
+                      "on-secondary-fixed": "#001b3c",
+                      "on-error-container": "#93000a",
+                      "nhs-emergency-red": "#DA291C",
+                      "error": "#ba1a1a",
+                      "on-secondary-container": "#2e5183",
+                      "surface-muted": "#F0F4F5",
+                      "surface-dim": "#d8dae2",
+                      "surface-bright": "#f9f9ff",
+                      "inverse-primary": "#a9c7ff",
+                      "on-primary-fixed-variant": "#00468c",
+                      "primary": "#00478d",
+                      "surface-container-lowest": "#ffffff",
+                      "secondary-fixed-dim": "#a8c8ff",
+                      "surface": "#f9f9ff",
+                      "on-error": "#ffffff",
+                      "clinical-gray": "#768692",
+                      "tertiary-container": "#5b6061",
+                      "on-primary-container": "#c8daff",
+                      "on-primary-fixed": "#001b3d",
+                      "surface-variant": "#e1e2ea",
+                      "nhs-blue": "#005EB8",
+                      "on-surface-variant": "#424752",
+                      "outline-variant": "#c2c6d4",
+                      "primary-fixed": "#d6e3ff",
+                      "primary-fixed-dim": "#a9c7ff",
+                      "secondary-container": "#a4c5fe",
+                      "on-background": "#191c21",
+                      "on-secondary-fixed-variant": "#234778",
+                      "secondary-fixed": "#d5e3ff",
+                      "nhs-dark-blue": "#002F5F",
+                      "background": "#f9f9ff",
+                      "on-tertiary-container": "#d6dbdc",
+                      "surface-container-highest": "#e1e2ea",
+                      "on-tertiary-fixed": "#171c1e",
+                      "tertiary-fixed": "#dee3e4",
+                      "on-primary": "#ffffff",
+                      "surface-container": "#ecedf6",
+                      "surface-tint": "#005db6",
+                      "on-surface": "#191c21",
+                      "surface-container-low": "#f2f3fb",
+                      "primary-container": "#005eb8",
+                      "on-secondary": "#ffffff",
+                      "inverse-surface": "#2e3037",
+                      "nhs-bright-blue": "#00A9E0",
+                      "on-tertiary": "#ffffff",
+                      "outline": "#727783",
+                      "surface-container-high": "#e7e8f0",
+                      "secondary": "#3d5f92",
+                      "inverse-on-surface": "#eff0f8",
+                      "error-container": "#ffdad6",
+                      "tertiary-fixed-dim": "#c2c7c8"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "sm": "8px",
+                      "margin-mobile": "16px",
+                      "gutter": "16px",
+                      "xs": "4px",
+                      "lg": "24px",
+                      "margin-desktop": "32px",
+                      "md": "16px",
+                      "xl": "32px",
+                      "base": "4px"
+              },
+              "fontFamily": {
+                      "label-status": [
+                              "Hanken Grotesk"
+                      ],
+                      "headline-md": [
+                              "Hanken Grotesk"
+                      ],
+                      "body-sm": [
+                              "Hanken Grotesk"
+                      ],
+                      "body-lg": [
+                              "Hanken Grotesk"
+                      ],
+                      "headline-lg-mobile": [
+                              "Hanken Grotesk"
+                      ],
+                      "headline-lg": [
+                              "Hanken Grotesk"
+                      ],
+                      "body-md": [
+                              "Hanken Grotesk"
+                      ],
+                      "label-caps": [
+                              "JetBrains Mono"
+                      ]
+              },
+              "fontSize": {
+                      "label-status": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "headline-md": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "body-sm": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "body-lg": [
+                              "18px",
+                              {
+                                      "lineHeight": "26px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-lg-mobile": [
+                              "24px",
+                              {
+                                      "lineHeight": "30px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "headline-lg": [
+                              "30px",
+                              {
+                                      "lineHeight": "36px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-md": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "label-caps": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.05em",
+                                      "fontWeight": "600"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+</head>
+<body class="bg-surface text-on-surface h-full flex flex-col antialiased">
+<!-- TopAppBar -->
+<header class="bg-surface dark:bg-on-background sticky top-0 w-full z-40 flex justify-between items-center px-margin-mobile py-sm border-b border-outline-variant dark:border-outline">
+<div class="flex items-center gap-md">
+<div class="w-8 h-8 rounded-full bg-surface-muted overflow-hidden">
+<img alt="User Profile" class="w-full h-full object-cover" data-alt="Professional headshot of a senior surgeon in clinical scrubs, well-lit, shallow depth of field, neutral gray background. The image should convey authority and trust in a medical setting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAGShPqgev13yRAgrKLIoDQ9g3xjADK243R7w_0ZX-N_vInZDBYnostbp6MROGKUhpZwF0w0f6VC-LYg4t_KZo6UTZxQhAKY31Lf9uWX9mkGYvoY4XchsHab3cs9FIITUAaH1msYWfIv1ZxA6lP7skZPrJ6GtEw9E6K5j-V_E155wPMr69tQNV-ohdeObOWd9Z8IqQkPBOgjnhISMnyz5ySXXloFMQ3OasMOsRW3HgrDEniOgWLgg_u">
+</div>
+<h1 class="text-headline-md font-headline-md font-bold text-nhs-blue dark:text-nhs-bright-blue">NHS OMFS</h1>
+</div>
+<button class="text-clinical-gray dark:text-surface-variant hover:bg-surface-muted dark:hover:bg-tertiary transition-colors p-sm rounded-full">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+</button>
+</header>
+<main class="flex-1 overflow-y-auto px-margin-mobile py-lg pb-24 md:px-margin-desktop max-w-7xl mx-auto w-full">
+<div class="mb-lg">
+<h2 class="font-headline-lg text-headline-lg text-on-surface mb-xs">Admin Dashboard</h2>
+<p class="font-body-md text-body-md text-clinical-gray">Manage department resources, schedules, and urgent communications.</p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-12 gap-gutter">
+<!-- Management Tools Bento Grid -->
+<div class="col-span-1 md:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-gutter">
+<!-- Noticeboard Action -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-md flex flex-col justify-between">
+<div>
+<div class="w-10 h-10 rounded-lg bg-error-container text-on-error-container flex items-center justify-center mb-md">
+<span class="material-symbols-outlined" data-icon="campaign" data-weight="fill">campaign</span>
+</div>
+<h3 class="font-headline-md text-headline-md mb-xs">Post Urgent Notice</h3>
+<p class="font-body-sm text-body-sm text-clinical-gray mb-md">Broadcast critical operational updates or clinical alerts to all staff immediately.</p>
+</div>
+<button class="w-full bg-nhs-emergency-red text-on-error font-body-md text-body-md py-sm rounded hover:opacity-90 transition-opacity">Draft Notice</button>
+</div>
+<!-- Rota Management -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-md flex flex-col justify-between">
+<div>
+<div class="w-10 h-10 rounded-lg bg-primary-container text-on-primary flex items-center justify-center mb-md">
+<span class="material-symbols-outlined" data-icon="upload_file">upload_file</span>
+</div>
+<h3 class="font-headline-md text-headline-md mb-xs">Update Rota</h3>
+<p class="font-body-sm text-body-sm text-clinical-gray mb-md">Upload new spreadsheet data to sync on-call schedules and leave across the department.</p>
+</div>
+<button class="w-full bg-nhs-blue text-on-primary font-body-md text-body-md py-sm rounded hover:opacity-90 transition-opacity flex items-center justify-center gap-xs">
+<span class="material-symbols-outlined text-[18px]">cloud_upload</span> Select File
+                    </button>
+</div>
+<!-- Handbook Editing -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-md col-span-1 md:col-span-2 flex flex-col md:flex-row gap-md items-center justify-between">
+<div class="flex-1">
+<div class="flex items-center gap-sm mb-xs">
+<div class="w-8 h-8 rounded-lg bg-surface-muted text-nhs-blue flex items-center justify-center">
+<span class="material-symbols-outlined" data-icon="edit_document">edit_document</span>
+</div>
+<h3 class="font-headline-md text-headline-md">Handbook Content</h3>
+</div>
+<p class="font-body-sm text-body-sm text-clinical-gray">Review and edit Clinical SOPs, protocols, and department guidelines.</p>
+</div>
+<button class="w-full md:w-auto border border-nhs-blue text-nhs-blue font-body-md text-body-md py-sm px-lg rounded hover:bg-surface-muted transition-colors whitespace-nowrap">Manage Content</button>
+</div>
+</div>
+<!-- Recent Activity Sidebar -->
+<div class="col-span-1 md:col-span-4 bg-surface-muted rounded-xl p-md border border-outline-variant">
+<h3 class="font-headline-md text-headline-md mb-md flex items-center gap-sm">
+<span class="material-symbols-outlined text-[20px]">history</span> Audit Log
+                </h3>
+<div class="flex flex-col gap-sm">
+<div class="bg-surface-container-lowest p-sm rounded-lg border border-outline-variant">
+<div class="flex justify-between items-start mb-xs">
+<span class="font-label-caps text-label-caps text-clinical-gray">10 MINS AGO</span>
+<span class="font-label-status text-label-status text-nhs-blue bg-secondary-container/20 px-2 py-1 rounded-full">ROTA</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface">Oct '23 Shift Schedule uploaded by Mr. Davies.</p>
+</div>
+<div class="bg-surface-container-lowest p-sm rounded-lg border border-outline-variant">
+<div class="flex justify-between items-start mb-xs">
+<span class="font-label-caps text-label-caps text-clinical-gray">2 HOURS AGO</span>
+<span class="font-label-status text-label-status text-nhs-emergency-red bg-error-container px-2 py-1 rounded-full">NOTICE</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface">Theatre 3 closed for maintenance posted.</p>
+</div>
+<div class="bg-surface-container-lowest p-sm rounded-lg border border-outline-variant">
+<div class="flex justify-between items-start mb-xs">
+<span class="font-label-caps text-label-caps text-clinical-gray">YESTERDAY</span>
+<span class="font-label-status text-label-status text-nhs-blue bg-secondary-container/20 px-2 py-1 rounded-full">HANDBOOK</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface">Trauma SOP updated to v2.1.</p>
+</div>
+</div>
+<button class="w-full mt-md text-nhs-blue font-body-sm text-body-sm hover:underline text-center">View Full Log</button>
+</div>
+</div>
+</main>
+<!-- BottomNavBar -->
+<button class="fixed bottom-20 right-margin-mobile z-50 w-14 h-14 rounded-full bg-nhs-blue text-on-primary flex items-center justify-center shadow-lg hover:opacity-90 transition-opacity md:bottom-8 md:right-margin-desktop">
+  <span class="material-symbols-outlined text-[24px]">forum</span>
+</button><nav class="md:hidden fixed bottom-0 w-full z-50 flex justify-around items-center px-2 py-2 bg-surface dark:bg-on-background border-t border-outline-variant dark:border-outline">
+<button class="flex flex-col items-center justify-center text-clinical-gray dark:text-surface-variant hover:text-nhs-dark-blue dark:hover:text-primary-fixed-dim">
+<span class="material-symbols-outlined" data-icon="calendar_today">calendar_today</span>
+<span class="font-label-status text-label-status mt-1">Rota</span>
+</button>
+<button class="flex flex-col items-center justify-center text-clinical-gray dark:text-surface-variant hover:text-nhs-dark-blue dark:hover:text-primary-fixed-dim">
+<span class="material-symbols-outlined" data-icon="menu_book">menu_book</span>
+<span class="font-label-status text-label-status mt-1">Handbook</span>
+</button>
+<button class="flex flex-col items-center justify-center text-clinical-gray dark:text-surface-variant hover:text-nhs-dark-blue dark:hover:text-primary-fixed-dim">
+<span class="material-symbols-outlined" data-icon="school">school</span>
+<span class="font-label-status text-label-status mt-1">Teaching</span>
+</button>
+<button class="flex flex-col items-center justify-center text-clinical-gray dark:text-surface-variant hover:text-nhs-dark-blue dark:hover:text-primary-fixed-dim">
+<span class="material-symbols-outlined" data-icon="forum">forum</span>
+<span class="font-label-status text-label-status mt-1">Noticeboard</span>
+</button>
+<button class="flex flex-col items-center justify-center text-nhs-blue dark:text-primary-fixed font-bold bg-secondary-container/20 dark:bg-secondary-container/10 rounded-xl px-2 py-1 scale-95 transition-transform duration-200">
+<span class="material-symbols-outlined" data-icon="admin_panel_settings" data-weight="fill">admin_panel_settings</span>
+<span class="font-label-status text-label-status mt-1">Admin</span>
+</button>
+</nav>
+
+
+</body></html>

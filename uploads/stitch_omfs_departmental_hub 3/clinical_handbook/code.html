@@ -1,0 +1,245 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>NHS OMFS - Departmental Handbook</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&amp;family=JetBrains+Mono:wght@600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                            "nhs-success-green": "#0072CE",
+                            "tertiary": "#43484a",
+                            "on-tertiary-fixed-variant": "#424849",
+                            "on-secondary-fixed": "#001b3c",
+                            "on-error-container": "#93000a",
+                            "nhs-emergency-red": "#DA291C",
+                            "error": "#ba1a1a",
+                            "on-secondary-container": "#2e5183",
+                            "surface-muted": "#F0F4F5",
+                            "surface-dim": "#d8dae2",
+                            "surface-bright": "#f9f9ff",
+                            "inverse-primary": "#a9c7ff",
+                            "on-primary-fixed-variant": "#00468c",
+                            "primary": "#00478d",
+                            "surface-container-lowest": "#ffffff",
+                            "secondary-fixed-dim": "#a8c8ff",
+                            "surface": "#f9f9ff",
+                            "on-error": "#ffffff",
+                            "clinical-gray": "#768692",
+                            "tertiary-container": "#5b6061",
+                            "on-primary-container": "#c8daff",
+                            "on-primary-fixed": "#001b3d",
+                            "surface-variant": "#e1e2ea",
+                            "nhs-blue": "#005EB8",
+                            "on-surface-variant": "#424752",
+                            "outline-variant": "#c2c6d4",
+                            "primary-fixed": "#d6e3ff",
+                            "primary-fixed-dim": "#a9c7ff",
+                            "secondary-container": "#a4c5fe",
+                            "on-background": "#191c21",
+                            "on-secondary-fixed-variant": "#234778",
+                            "secondary-fixed": "#d5e3ff",
+                            "nhs-dark-blue": "#002F5F",
+                            "background": "#f9f9ff",
+                            "on-tertiary-container": "#d6dbdc",
+                            "surface-container-highest": "#e1e2ea",
+                            "on-tertiary-fixed": "#171c1e",
+                            "tertiary-fixed": "#dee3e4",
+                            "on-primary": "#ffffff",
+                            "surface-container": "#ecedf6",
+                            "surface-tint": "#005db6",
+                            "on-surface": "#191c21",
+                            "surface-container-low": "#f2f3fb",
+                            "primary-container": "#005eb8",
+                            "on-secondary": "#ffffff",
+                            "inverse-surface": "#2e3037",
+                            "nhs-bright-blue": "#00A9E0",
+                            "on-tertiary": "#ffffff",
+                            "outline": "#727783",
+                            "surface-container-high": "#e7e8f0",
+                            "secondary": "#3d5f92",
+                            "inverse-on-surface": "#eff0f8",
+                            "error-container": "#ffdad6",
+                            "tertiary-fixed-dim": "#c2c7c8"
+                    },
+                    "borderRadius": {
+                            "DEFAULT": "0.125rem",
+                            "lg": "0.25rem",
+                            "xl": "0.5rem",
+                            "full": "0.75rem"
+                    },
+                    "spacing": {
+                            "sm": "8px",
+                            "margin-mobile": "16px",
+                            "gutter": "16px",
+                            "xs": "4px",
+                            "lg": "24px",
+                            "margin-desktop": "32px",
+                            "md": "16px",
+                            "xl": "32px",
+                            "base": "4px"
+                    },
+                    "fontFamily": {
+                            "label-status": ["Hanken Grotesk"],
+                            "headline-md": ["Hanken Grotesk"],
+                            "body-sm": ["Hanken Grotesk"],
+                            "body-lg": ["Hanken Grotesk"],
+                            "headline-lg-mobile": ["Hanken Grotesk"],
+                            "headline-lg": ["Hanken Grotesk"],
+                            "body-md": ["Hanken Grotesk"],
+                            "label-caps": ["JetBrains Mono"]
+                    },
+                    "fontSize": {
+                            "label-status": ["12px", {"lineHeight": "16px", "fontWeight": "700"}],
+                            "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                            "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                            "body-lg": ["18px", {"lineHeight": "26px", "fontWeight": "400"}],
+                            "headline-lg-mobile": ["24px", {"lineHeight": "30px", "fontWeight": "700"}],
+                            "headline-lg": ["30px", {"lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                            "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                            "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .material-symbols-outlined.filled {
+            font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md antialiased pb-20 md:pb-0">
+<!-- TopAppBar -->
+<header class="bg-surface border-b border-outline-variant sticky top-0 w-full z-40 flex justify-between items-center px-margin-mobile py-sm">
+<div class="flex items-center gap-sm">
+<div class="w-10 h-10 rounded-full bg-surface-muted flex items-center justify-center overflow-hidden border border-outline-variant hover:bg-surface-muted transition-colors opacity-80 duration-150">
+<img class="w-full h-full object-cover" data-alt="A professional headshot of a clinical professional in NHS setting, neutral lighting, minimal background, highly detailed." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC4fYrg5VM-3W35oYKdyhWIz9H4fRazix0kxey20MRjsB0xZM4D-o_DJexgMaHMiTso2rRAaD-WgccSYLuJvO6Mt95MKl9efn13DxnKsFSd0GH9ylLD23HMlYHpXfhT1hzAauTEKixnp-XDvzq4w7tObjSjL9XGHv7DCAhxuwsFVz9k9iBTiRyQDhwnwKl4IGeOzbIkLhRkwJRQijyMn7RmMCzNRoZXTmYyzoJIkV3MYT2JZRPK20FX">
+</div>
+<h1 class="text-headline-md font-headline-md font-bold text-nhs-blue">NHS OMFS</h1>
+</div>
+<button class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-muted transition-colors text-nhs-blue">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+</button>
+</header>
+<!-- Main Canvas -->
+<main class="max-w-[680px] mx-auto px-margin-mobile py-lg grid gap-lg">
+<!-- Search Section -->
+<section class="relative">
+<div class="relative w-full">
+<span class="material-symbols-outlined absolute left-md top-1/2 -translate-y-1/2 text-clinical-gray">search</span>
+<input class="w-full pl-12 pr-4 py-3 rounded-lg border border-outline-variant bg-surface-container-lowest text-body-md focus:outline-none focus:border-nhs-blue focus:ring-1 focus:ring-nhs-blue transition-colors" placeholder="Search guidelines, SOPs, contacts..." type="text">
+</div>
+</section>
+<!-- Critical Actions -->
+<section class="grid grid-cols-2 gap-sm">
+<button class="flex items-center justify-center gap-xs py-3 px-4 bg-nhs-emergency-red text-on-error rounded-lg shadow-sm hover:opacity-90 transition-opacity">
+<span class="material-symbols-outlined filled" style="font-variation-settings: 'FILL' 1;">warning</span>
+<span class="font-label-caps tracking-widest uppercase">Emergency Protocols</span>
+</button>
+<button class="flex items-center justify-center gap-xs py-3 px-4 bg-surface-muted border border-outline-variant text-nhs-blue rounded-lg hover:bg-surface-container-highest transition-colors">
+<span class="material-symbols-outlined">call</span>
+<span class="font-label-caps tracking-widest uppercase">Important Contacts</span>
+</button>
+</section>
+<!-- Categories (Bento Grid) -->
+<section>
+<h2 class="font-headline-md text-headline-md text-nhs-dark-blue mb-sm">Clinical Categories</h2>
+<div class="grid grid-cols-2 md:grid-cols-3 gap-sm">
+<!-- Trauma -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-md hover:border-nhs-blue cursor-pointer transition-colors group flex flex-col items-start gap-sm h-32 relative overflow-hidden">
+<div class="absolute inset-0 bg-nhs-blue/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+<span class="material-symbols-outlined text-nhs-blue">personal_injury</span>
+<h3 class="font-headline-md text-body-lg mt-auto text-on-surface group-hover:text-nhs-blue transition-colors relative z-10">Trauma</h3>
+</div>
+<!-- Oncology -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-md hover:border-nhs-blue cursor-pointer transition-colors group flex flex-col items-start gap-sm h-32 relative overflow-hidden">
+<div class="absolute inset-0 bg-nhs-blue/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+<span class="material-symbols-outlined text-nhs-blue">microbiology</span>
+<h3 class="font-headline-md text-body-lg mt-auto text-on-surface group-hover:text-nhs-blue transition-colors relative z-10">Oncology</h3>
+</div>
+<!-- Orthognathic -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-md hover:border-nhs-blue cursor-pointer transition-colors group flex flex-col items-start gap-sm h-32 relative overflow-hidden">
+<div class="absolute inset-0 bg-nhs-blue/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+<span class="material-symbols-outlined text-nhs-blue">face</span>
+<h3 class="font-headline-md text-body-lg mt-auto text-on-surface group-hover:text-nhs-blue transition-colors relative z-10">Orthognathic</h3>
+</div>
+<!-- Salivary Gland -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-md hover:border-nhs-blue cursor-pointer transition-colors group flex flex-col items-start gap-sm h-32 relative overflow-hidden">
+<div class="absolute inset-0 bg-nhs-blue/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+<span class="material-symbols-outlined text-nhs-blue">water_drop</span>
+<h3 class="font-headline-md text-body-lg mt-auto text-on-surface group-hover:text-nhs-blue transition-colors relative z-10">Salivary Gland</h3>
+</div>
+<!-- Cleft & Craniofacial -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-md hover:border-nhs-blue cursor-pointer transition-colors group flex flex-col items-start gap-sm h-32 relative overflow-hidden">
+<div class="absolute inset-0 bg-nhs-blue/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+<span class="material-symbols-outlined text-nhs-blue">child_care</span>
+<h3 class="font-headline-md text-body-lg mt-auto text-on-surface group-hover:text-nhs-blue transition-colors relative z-10">Cleft</h3>
+</div>
+<!-- Local Flaps -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-md hover:border-nhs-blue cursor-pointer transition-colors group flex flex-col items-start gap-sm h-32 relative overflow-hidden">
+<div class="absolute inset-0 bg-nhs-blue/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+<span class="material-symbols-outlined text-nhs-blue">content_cut</span>
+<h3 class="font-headline-md text-body-lg mt-auto text-on-surface group-hover:text-nhs-blue transition-colors relative z-10">Skin Cancer</h3>
+</div>
+</div>
+</section>
+<!-- Recently Updated / Pinned -->
+<section>
+<h2 class="font-headline-md text-headline-md text-nhs-dark-blue mb-sm">Recently Updated</h2>
+<div class="flex flex-col gap-xs">
+<!-- Item 1 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-sm flex items-center justify-between hover:bg-surface-muted transition-colors cursor-pointer">
+<div class="flex flex-col">
+<span class="font-headline-md text-body-md text-on-surface">Mandibular Fracture Fixation SOP</span>
+<span class="font-label-caps text-label-status text-clinical-gray">Updated 2 days ago</span>
+</div>
+<span class="material-symbols-outlined text-nhs-blue">chevron_right</span>
+</div>
+<!-- Item 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-sm flex items-center justify-between hover:bg-surface-muted transition-colors cursor-pointer">
+<div class="flex flex-col">
+<span class="font-headline-md text-body-md text-on-surface">Post-op Ward Round Checklist</span>
+<span class="font-label-caps text-label-status text-clinical-gray">Updated 1 week ago</span>
+</div>
+<span class="material-symbols-outlined text-nhs-blue">chevron_right</span>
+</div>
+</div>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 w-full z-50 flex justify-around items-center px-2 py-2 bg-surface border-t border-outline-variant md:hidden">
+<button class="flex flex-col items-center justify-center text-clinical-gray hover:text-nhs-dark-blue transition-colors w-16 h-12">
+<span class="material-symbols-outlined" data-icon="calendar_today">calendar_today</span>
+<span class="font-label-status text-label-status">Rota</span>
+</button>
+<button class="flex flex-col items-center justify-center text-nhs-blue font-bold bg-secondary-container/20 rounded-xl px-2 py-1 scale-95 transition-transform duration-200 w-16 h-14">
+<span class="material-symbols-outlined filled" data-icon="menu_book" style="font-variation-settings: 'FILL' 1;">menu_book</span>
+<span class="font-label-status text-label-status">Handbook</span>
+</button>
+<button class="flex flex-col items-center justify-center text-clinical-gray hover:text-nhs-dark-blue transition-colors w-16 h-12">
+<span class="material-symbols-outlined" data-icon="school">school</span>
+<span class="font-label-status text-label-status">Teaching</span>
+</button>
+<button class="flex flex-col items-center justify-center text-clinical-gray hover:text-nhs-dark-blue transition-colors w-16 h-12">
+<span class="material-symbols-outlined" data-icon="forum">forum</span>
+<span class="font-label-status text-label-status">Noticeboard</span>
+</button>
+<button class="flex flex-col items-center justify-center text-clinical-gray hover:text-nhs-dark-blue transition-colors w-16 h-12">
+<span class="material-symbols-outlined" data-icon="admin_panel_settings">admin_panel_settings</span>
+<span class="font-label-status text-label-status">Admin</span>
+</button>
+</nav>
+
+
+<button class="fixed bottom-24 right-4 w-14 h-14 bg-nhs-blue text-on-primary rounded-full shadow-sm flex items-center justify-center z-50 hover:opacity-90 transition-opacity">
+  <span class="material-symbols-outlined filled" style="font-variation-settings: 'FILL' 1;">forum</span>
+</button></body></html>

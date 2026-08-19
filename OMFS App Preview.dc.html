@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #e9eaee; font-family: "Hanken Grotesk", sans-serif; }
+  .ms { font-family: "Material Symbols Outlined"; font-weight: normal; font-style: normal; line-height: 1; letter-spacing: normal; text-transform: none; display: inline-block; white-space: nowrap; direction: ltr; }
+  @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+</style>
+</helmet>
+
+<div style="padding: 40px; display: flex; flex-direction: column; gap: 28px;">
+  <div style="max-width: 720px; display: flex; flex-direction: column; gap: 8px;">
+    <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #768692;">Preview · Clinical Pulse applied to the ELHT OMFS app</div>
+    <div style="font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.02em; color: #191c21;">What the redesigned app looks like</div>
+    <div style="font-size: 16px; line-height: 24px; color: #424752;">A static render of three screens from the updated files, at phone width. Icons here are Material Symbols for the preview only — the app itself keeps Lucide, as you asked.</div>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start;">
+
+    <!-- ============ HOME (light) ============ -->
+    <div style="width: 390px; display: flex; flex-direction: column; background: #f9f9ff; border: 1px solid #c2c6d4; border-radius: 8px; overflow: hidden; position: relative;">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px; background: #ffffff; border-bottom: 1px solid #e1e2ea;">
+        <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+          <div style="width: 36px; height: 36px; flex: none; border-radius: 999px; background: #e8f1fa; color: #00478d; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600;">RA</div>
+          <div style="min-width: 0;">
+            <div style="font-size: 20px; line-height: 26px; font-weight: 600; color: #005eb8;">ELHT · OMFS</div>
+            <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 16px; letter-spacing: .05em; text-transform: uppercase; color: #768692;">DCT · RBH &amp; BGH</div>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 2px; color: #768692;">
+          <span class="ms" style="font-size: 20px; padding: 6px;">dark_mode</span>
+          <span class="ms" style="font-size: 20px; padding: 6px;">verified_user</span>
+          <span class="ms" style="font-size: 20px; padding: 6px;">logout</span>
+        </div>
+      </div>
+
+      <div style="padding: 16px; display: flex; flex-direction: column; gap: 16px;">
+        <div>
+          <div style="font-size: 24px; line-height: 30px; font-weight: 700; color: #191c21;">Afternoon, Rida</div>
+          <div style="font-size: 14px; line-height: 20px; color: #768692;">Wednesday, 19 August</div>
+        </div>
+
+        <div style="position: relative; overflow: hidden; border: 1px solid #e1e2ea; border-radius: 8px; background: #ffffff;">
+          <div style="position: absolute; left: 0; top: 0; height: 100%; width: 6px; background: #005eb8;"></div>
+          <div style="padding: 16px 16px 16px 20px;">
+            <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
+              <span style="display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; background: #fdecea; color: #93000a; padding: 4px 8px; font-size: 12px; line-height: 16px; font-weight: 700;">
+                <span style="width: 6px; height: 6px; border-radius: 999px; background: #da291c; animation: pulseDot 1.6s ease-in-out infinite;"></span>
+                On call now
+              </span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: #768692;">Wed 19 Aug</span>
+            </div>
+            <div style="margin-top: 12px; display: flex; align-items: center; gap: 6px; font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: #768692;">
+              <span class="ms" style="font-size: 14px;">stethoscope</span> Today's on-call team
+            </div>
+            <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 12px;">
+              <div style="display: flex; justify-content: space-between; font-size: 14px;"><span style="color: #768692;">Consultant</span><span style="font-weight: 700; color: #191c21;">Mr Chadwick</span></div>
+              <div>
+                <div style="margin-bottom: 4px; font-size: 12px; font-weight: 700; color: #768692;">1st on-call (DCT/JCF/SHO)</div>
+                <div style="display: flex; justify-content: space-between; font-size: 14px;"><span style="color: #768692;">Day (08:00–17:00)</span><span style="font-weight: 700; color: #191c21;">R Azam</span></div>
+                <div style="display: flex; justify-content: space-between; font-size: 14px;"><span style="color: #768692;">Evening (17:00–22:00)</span><span style="font-weight: 700; color: #191c21;">J Owens</span></div>
+              </div>
+              <div>
+                <div style="margin-bottom: 4px; font-size: 12px; font-weight: 700; color: #768692;">2nd on-call (Middle grade)</div>
+                <div style="display: flex; justify-content: space-between; font-size: 14px;"><span style="color: #768692;">Day (08:00–17:00)</span><span style="font-weight: 700; color: #191c21;">Miss Patel</span></div>
+                <div style="display: flex; justify-content: space-between; font-size: 14px;"><span style="color: #768692;">Night (17:00–08:00)</span><span style="font-weight: 700; color: #191c21;">Mr Shah</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 12px; border: 1px solid #f4bdb8; background: #fdecea; border-radius: 8px; padding: 12px;">
+          <span class="ms" style="font-size: 20px; color: #da291c;">emergency_home</span>
+          <div>
+            <div style="font-size: 14px; font-weight: 700; color: #93000a;">Retrobulbar haemorrhage</div>
+            <div style="font-size: 12px; color: #93000a;">Sight-threatening emergency — open the steps</div>
+          </div>
+        </div>
+
+        <div>
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+            <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: #768692;">Noticeboard</div>
+            <div style="display: inline-flex; align-items: center; gap: 4px; border: 1px solid #005eb8; border-radius: 4px; padding: 4px 8px; font-size: 12px; font-weight: 700; color: #005eb8;"><span class="ms" style="font-size: 14px;">add</span> Post</div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div style="border: 1px solid #fcd9a8; background: #fdf6e9; border-radius: 8px; padding: 16px;">
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <span class="ms" style="font-size: 14px; color: #b45309;">push_pin</span>
+                <div style="font-size: 14px; font-weight: 700; color: #191c21;">Theatre list moved to Tuesday</div>
+              </div>
+              <div style="margin-top: 4px; font-size: 14px; line-height: 20px; color: #424752;">Minor ops has swapped with the urgent clinic for the rest of the month.</div>
+              <div style="margin-top: 8px; font-size: 12px; color: #768692;">Mr Chadwick · 14:20</div>
+            </div>
+            <div style="border: 1px solid #e1e2ea; background: #ffffff; border-radius: 8px; padding: 16px;">
+              <div style="font-size: 14px; font-weight: 700; color: #191c21;">New trauma proforma in SAECU</div>
+              <div style="margin-top: 8px; font-size: 12px; color: #768692;">Miss Patel · 18 Aug · 09:05</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: #768692; margin-bottom: 8px;">Quick links</div>
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;">
+            <div style="aspect-ratio: 1; border-radius: 8px; background: #e8f1fa; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center;">
+              <span class="ms" style="font-size: 22px; color: #005eb8;">fact_check</span>
+              <span style="font-size: 11px; font-weight: 700; line-height: 1.2; color: #424752;">Referrals</span>
+            </div>
+            <div style="aspect-ratio: 1; border-radius: 8px; background: #e8f1fa; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center;">
+              <span class="ms" style="font-size: 22px; color: #005eb8;">school</span>
+              <span style="font-size: 11px; font-weight: 700; line-height: 1.2; color: #424752;">Teaching</span>
+            </div>
+            <div style="aspect-ratio: 1; border-radius: 8px; background: #e8f1fa; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center;">
+              <span class="ms" style="font-size: 22px; color: #005eb8;">link</span>
+              <span style="font-size: 11px; font-weight: 700; line-height: 1.2; color: #424752;">Cerner</span>
+            </div>
+            <div style="aspect-ratio: 1; border-radius: 8px; border: 2px dashed #e1e2ea; display: flex; align-items: center; justify-content: center;">
+              <span class="ms" style="font-size: 18px; color: #c2c6d4;">add</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: #768692; margin-bottom: 8px;">Quick reference</div>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div style="border: 1px solid #e1e2ea; background: #ffffff; border-radius: 8px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px;">
+                <div style="font-size: 14px; font-weight: 700; color: #191c21;">Key numbers</div>
+                <span class="ms" style="font-size: 18px; color: #768692;">expand_less</span>
+              </div>
+              <div style="border-top: 1px solid #e1e2ea; padding: 8px 16px 16px;">
+                <div style="display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #e1e2ea; font-size: 14px;"><span style="color: #424752;">OMFS Bleep</span><span style="font-weight: 700; color: #005eb8; text-decoration: underline; text-underline-offset: 2px;">051</span></div>
+                <div style="display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 14px;"><span style="color: #424752;">Duty Anaesthetist (Bleep)</span><span style="font-weight: 700; color: #005eb8; text-decoration: underline; text-underline-offset: 2px;">111</span></div>
+              </div>
+            </div>
+            <div style="border: 1px solid #e1e2ea; background: #ffffff; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; padding: 16px;">
+              <div style="font-size: 14px; font-weight: 700; color: #191c21;">Bleep basics</div>
+              <span class="ms" style="font-size: 18px; color: #768692;">expand_more</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="position: absolute; right: 16px; bottom: 80px; width: 56px; height: 56px; border-radius: 999px; background: #005eb8; color: #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(0, 94, 184, .28);">
+        <span class="ms" style="font-size: 24px;">forum</span>
+      </div>
+
+      <div style="position: sticky; bottom: 0; display: flex; background: #ffffff; border-top: 1px solid #e1e2ea;">
+        <div style="flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #005eb8;">
+          <span class="ms" style="font-size: 20px;">home</span><span style="font-size: 12px; font-weight: 700;">Home</span>
+          <span style="width: 4px; height: 4px; border-radius: 999px; background: #005eb8;"></span>
+        </div>
+        <div style="flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #768692;">
+          <span class="ms" style="font-size: 20px;">calendar_month</span><span style="font-size: 12px; font-weight: 700;">Rota</span>
+          <span style="width: 4px; height: 4px;"></span>
+        </div>
+        <div style="flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #768692;">
+          <span class="ms" style="font-size: 20px;">menu_book</span><span style="font-size: 12px; font-weight: 700;">Handbook</span>
+          <span style="width: 4px; height: 4px;"></span>
+        </div>
+        <div style="flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #768692;">
+          <span class="ms" style="font-size: 20px;">school</span><span style="font-size: 12px; font-weight: 700;">Teaching</span>
+          <span style="width: 4px; height: 4px;"></span>
+        </div>
+        <div style="position: relative; flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #768692;">
+          <span style="position: absolute; top: 8px; left: 50%; margin-left: 12px; width: 6px; height: 6px; border-radius: 999px; background: #da291c;"></span>
+          <span class="ms" style="font-size: 20px;">forum</span><span style="font-size: 12px; font-weight: 700;">Board</span>
+          <span style="width: 4px; height: 4px;"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ ROTA (light) ============ -->
+    <div style="width: 390px; display: flex; flex-direction: column; background: #f9f9ff; border: 1px solid #c2c6d4; border-radius: 8px; overflow: hidden;">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px; background: #ffffff; border-bottom: 1px solid #e1e2ea;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="width: 36px; height: 36px; border-radius: 999px; background: #e8f1fa; color: #00478d; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600;">RA</div>
+          <div>
+            <div style="font-size: 20px; line-height: 26px; font-weight: 600; color: #005eb8;">ELHT · OMFS</div>
+            <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 16px; letter-spacing: .05em; text-transform: uppercase; color: #768692;">DCT · RBH &amp; BGH</div>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 2px; color: #768692;">
+          <span class="ms" style="font-size: 20px; padding: 6px;">dark_mode</span>
+          <span class="ms" style="font-size: 20px; padding: 6px;">logout</span>
+        </div>
+      </div>
+
+      <div style="padding: 16px; display: flex; flex-direction: column; gap: 12px;">
+        <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 8px;">
+          <div>
+            <div style="font-size: 24px; line-height: 30px; font-weight: 700; color: #191c21;">Rota</div>
+            <div style="font-size: 12px; color: #768692;">Pick a day to see who's where</div>
+          </div>
+          <div style="display: inline-flex; align-items: center; gap: 6px; border: 1px solid #005eb8; border-radius: 4px; padding: 8px 12px; font-size: 12px; font-weight: 700; color: #005eb8;"><span class="ms" style="font-size: 14px;">download</span> Export</div>
+        </div>
+
+        <div style="display: flex; gap: 6px;">
+          <div style="border-radius: 999px; background: #005eb8; color: #ffffff; padding: 6px 12px; font-size: 12px; font-weight: 700;">W/C 18 Aug</div>
+          <div style="border-radius: 999px; border: 1px solid #e1e2ea; background: #ffffff; color: #424752; padding: 6px 12px; font-size: 12px; font-weight: 700;">W/C 11 Aug</div>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <div style="font-size: 12px; color: #768692;">Uploaded by Miss Patel · 18 Aug · 07:48</div>
+          <div style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: #005eb8;"><span class="ms" style="font-size: 13px;">tune</span> On-call rows</div>
+        </div>
+
+        <div style="display: flex; gap: 6px;">
+          <div style="flex: none; border-radius: 4px; border: 1px solid #e1e2ea; background: #ffffff; padding: 8px 12px; text-align: center;">
+            <div style="font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #768692;">Mon</div>
+            <div style="font-size: 14px; font-weight: 700; color: #191c21;">18</div>
+          </div>
+          <div style="flex: none; border-radius: 4px; background: #005eb8; color: #ffffff; padding: 8px 12px; text-align: center;">
+            <div style="font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase;">Tue</div>
+            <div style="font-size: 14px; font-weight: 700;">19</div>
+          </div>
+          <div style="flex: none; border-radius: 4px; border: 1px solid #e1e2ea; background: #ffffff; padding: 8px 12px; text-align: center;">
+            <div style="font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #768692;">Wed</div>
+            <div style="font-size: 14px; font-weight: 700; color: #191c21;">20</div>
+          </div>
+          <div style="flex: none; border-radius: 4px; border: 1px solid #e1e2ea; background: #ffffff; padding: 8px 12px; text-align: center;">
+            <div style="font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #768692;">Thu</div>
+            <div style="font-size: 14px; font-weight: 700; color: #191c21;">21</div>
+          </div>
+          <div style="flex: none; border-radius: 4px; border: 1px solid #e1e2ea; background: #ffffff; padding: 8px 12px; text-align: center;">
+            <div style="font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #768692;">Fri</div>
+            <div style="font-size: 14px; font-weight: 700; color: #191c21;">22</div>
+          </div>
+        </div>
+
+        <div style="border: 1px solid #e1e2ea; border-left: 4px solid #005eb8; background: #ffffff; border-radius: 8px; padding: 16px;">
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: #768692; margin-bottom: 6px;">On-call &amp; key roles</div>
+          <div style="display: flex; flex-direction: column; gap: 4px; font-size: 14px;">
+            <div style="display: flex; justify-content: space-between; gap: 12px;"><span style="color: #768692;">Consultant</span><span style="font-weight: 600; color: #191c21; text-align: right;">Mr Chadwick</span></div>
+            <div style="display: flex; justify-content: space-between; gap: 12px;"><span style="color: #768692;">1st on-call</span><span style="font-weight: 600; color: #191c21; text-align: right;">R Azam (AM) · J Owens (PM)</span></div>
+            <div style="display: flex; justify-content: space-between; gap: 12px;"><span style="color: #768692;">2nd on-call</span><span style="font-weight: 600; color: #191c21; text-align: right;">Miss Patel</span></div>
+            <div style="display: flex; justify-content: space-between; gap: 12px;"><span style="color: #768692;">SAECU</span><span style="font-weight: 600; color: #191c21; text-align: right;">Mr Shah</span></div>
+          </div>
+        </div>
+
+        <div style="border: 1px solid #e1e2ea; border-left: 4px solid #005eb8; background: #ffffff; border-radius: 8px; padding: 16px;">
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: #768692; margin-bottom: 6px;">Section 2</div>
+          <div style="display: flex; flex-direction: column; gap: 4px; font-size: 14px;">
+            <div style="display: flex; justify-content: space-between; gap: 12px;"><span style="color: #768692;">Theatre 4</span><span style="font-weight: 600; color: #191c21; text-align: right;">Minor ops · 13:30</span></div>
+            <div style="display: flex; justify-content: space-between; gap: 12px;"><span style="color: #768692;">Urgent clinic</span><span style="font-weight: 600; color: #191c21; text-align: right;">Dr Ali</span></div>
+            <div style="display: flex; justify-content: space-between; gap: 12px;"><span style="color: #768692;">Ward round</span><span style="font-weight: 600; color: #191c21; text-align: right;">08:00 · B Block</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top: auto; display: flex; background: #ffffff; border-top: 1px solid #e1e2ea;">
+        <div style="flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #768692;">
+          <span class="ms" style="font-size: 20px;">home</span><span style="font-size: 12px; font-weight: 700;">Home</span>
+        </div>
+        <div style="flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #005eb8;">
+          <span class="ms" style="font-size: 20px;">calendar_month</span><span style="font-size: 12px; font-weight: 700;">Rota</span>
+          <span style="width: 4px; height: 4px; border-radius: 999px; background: #005eb8;"></span>
+        </div>
+        <div style="flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #768692;">
+          <span class="ms" style="font-size: 20px;">menu_book</span><span style="font-size: 12px; font-weight: 700;">Handbook</span>
+        </div>
+        <div style="flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #768692;">
+          <span class="ms" style="font-size: 20px;">school</span><span style="font-size: 12px; font-weight: 700;">Teaching</span>
+        </div>
+        <div style="flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #768692;">
+          <span class="ms" style="font-size: 20px;">forum</span><span style="font-size: 12px; font-weight: 700;">Board</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ BOARD (dark) ============ -->
+    <div style="width: 390px; display: flex; flex-direction: column; background: #101318; border: 1px solid #3d434c; border-radius: 8px; overflow: hidden;">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px; background: #171b21; border-bottom: 1px solid #2a2f37;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="width: 36px; height: 36px; border-radius: 999px; background: #16324f; color: #cfe0f7; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600;">RA</div>
+          <div>
+            <div style="font-size: 20px; line-height: 26px; font-weight: 600; color: #2b7dd0;">ELHT · OMFS</div>
+            <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 16px; letter-spacing: .05em; text-transform: uppercase; color: #8d95a1;">DCT · RBH &amp; BGH</div>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 2px; color: #8d95a1;">
+          <span class="ms" style="font-size: 20px; padding: 6px;">light_mode</span>
+          <span class="ms" style="font-size: 20px; padding: 6px;">logout</span>
+        </div>
+      </div>
+
+      <div style="padding: 16px; display: flex; flex-direction: column; gap: 12px;">
+        <div>
+          <div style="font-size: 24px; line-height: 30px; font-weight: 700; color: #e3e5ea;">Noticeboard</div>
+          <div style="font-size: 12px; color: #8d95a1;">Team chat and the seniors' updates, in one place</div>
+        </div>
+
+        <div style="display: flex; gap: 4px; border: 1px solid #2a2f37; background: #171b21; border-radius: 4px; padding: 4px;">
+          <div style="flex: 1; border-radius: 4px; background: #2b7dd0; color: #ffffff; text-align: center; padding: 8px 0; font-size: 12px; font-weight: 700;">Chat</div>
+          <div style="flex: 1; border-radius: 4px; color: #8d95a1; text-align: center; padding: 8px 0; font-size: 12px; font-weight: 700;">Updates</div>
+        </div>
+
+        <div style="display: flex; gap: 8px; border: 1px solid #5c3d13; background: #2b2109; border-radius: 4px; padding: 12px; font-size: 12px; line-height: 18px; color: #f5d9a8;">
+          <span class="ms" style="font-size: 14px;">warning</span>
+          <span>Team chat for the day-to-day. Type @ to tag a teammate. Never include patient-identifiable details.</span>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <div style="display: flex; justify-content: flex-start;">
+            <div style="max-width: 20rem; border: 1px solid #2a2f37; background: #171b21; border-radius: 12px; padding: 8px 12px;">
+              <div style="font-size: 12px; font-weight: 700; color: #2b7dd0;">Miss Patel <span style="font-weight: 400; color: #8d95a1;">· StR / Registrar</span></div>
+              <div style="font-size: 14px; line-height: 20px; color: #e3e5ea;">Clinic list is running 40 minutes behind — <span style="background: #16324f; color: #cfe0f7; border-radius: 3px; padding: 0 2px; font-weight: 700;">@rida</span> can you start the ward round?</div>
+              <div style="margin-top: 2px; text-align: right; font-size: 12px; color: #8d95a1;">13:58</div>
+            </div>
+          </div>
+          <div style="display: flex; justify-content: flex-end;">
+            <div style="max-width: 20rem; background: #2b7dd0; border-radius: 12px; padding: 8px 12px;">
+              <div style="font-size: 14px; line-height: 20px; color: #ffffff;">On it — starting at B Block now.</div>
+              <div style="margin-top: 2px; text-align: right; font-size: 12px; color: #cfe0f7;">14:01</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 8px;">
+          <div style="flex: 1; border: 1px solid #3d434c; background: #171b21; border-radius: 4px; padding: 10px 12px; font-size: 14px; color: #8d95a1;">Message the team… try @</div>
+          <div style="flex: none; width: 44px; border-radius: 4px; background: #2b7dd0; color: #ffffff; display: flex; align-items: center; justify-content: center;"><span class="ms" style="font-size: 18px;">send</span></div>
+        </div>
+      </div>
+
+      <div style="margin-top: auto; display: flex; background: #171b21; border-top: 1px solid #2a2f37;">
+        <div style="flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #8d95a1;">
+          <span class="ms" style="font-size: 20px;">home</span><span style="font-size: 12px; font-weight: 700;">Home</span>
+        </div>
+        <div style="flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #8d95a1;">
+          <span class="ms" style="font-size: 20px;">calendar_month</span><span style="font-size: 12px; font-weight: 700;">Rota</span>
+        </div>
+        <div style="flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #8d95a1;">
+          <span class="ms" style="font-size: 20px;">menu_book</span><span style="font-size: 12px; font-weight: 700;">Handbook</span>
+        </div>
+        <div style="flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #8d95a1;">
+          <span class="ms" style="font-size: 20px;">school</span><span style="font-size: 12px; font-weight: 700;">Teaching</span>
+        </div>
+        <div style="flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #2b7dd0;">
+          <span class="ms" style="font-size: 20px;">forum</span><span style="font-size: 12px; font-weight: 700;">Board</span>
+          <span style="width: 4px; height: 4px; border-radius: 999px; background: #2b7dd0;"></span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

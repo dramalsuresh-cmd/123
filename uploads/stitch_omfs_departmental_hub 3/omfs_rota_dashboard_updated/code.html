@@ -1,0 +1,418 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>NHS OMFS Rota Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&amp;family=JetBrains+Mono:wght@600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "nhs-success-green": "#0072CE",
+                      "tertiary": "#43484a",
+                      "on-tertiary-fixed-variant": "#424849",
+                      "on-secondary-fixed": "#001b3c",
+                      "on-error-container": "#93000a",
+                      "nhs-emergency-red": "#DA291C",
+                      "error": "#ba1a1a",
+                      "on-secondary-container": "#2e5183",
+                      "surface-muted": "#F0F4F5",
+                      "surface-dim": "#d8dae2",
+                      "surface-bright": "#f9f9ff",
+                      "inverse-primary": "#a9c7ff",
+                      "on-primary-fixed-variant": "#00468c",
+                      "primary": "#00478d",
+                      "surface-container-lowest": "#ffffff",
+                      "secondary-fixed-dim": "#a8c8ff",
+                      "surface": "#f9f9ff",
+                      "on-error": "#ffffff",
+                      "clinical-gray": "#768692",
+                      "tertiary-container": "#5b6061",
+                      "on-primary-container": "#c8daff",
+                      "on-primary-fixed": "#001b3d",
+                      "surface-variant": "#e1e2ea",
+                      "nhs-blue": "#005EB8",
+                      "on-surface-variant": "#424752",
+                      "outline-variant": "#c2c6d4",
+                      "primary-fixed": "#d6e3ff",
+                      "primary-fixed-dim": "#a9c7ff",
+                      "secondary-container": "#a4c5fe",
+                      "on-background": "#191c21",
+                      "on-secondary-fixed-variant": "#234778",
+                      "secondary-fixed": "#d5e3ff",
+                      "nhs-dark-blue": "#002F5F",
+                      "background": "#f9f9ff",
+                      "on-tertiary-container": "#d6dbdc",
+                      "surface-container-highest": "#e1e2ea",
+                      "on-tertiary-fixed": "#171c1e",
+                      "tertiary-fixed": "#dee3e4",
+                      "on-primary": "#ffffff",
+                      "surface-container": "#ecedf6",
+                      "surface-tint": "#005db6",
+                      "on-surface": "#191c21",
+                      "surface-container-low": "#f2f3fb",
+                      "primary-container": "#005eb8",
+                      "on-secondary": "#ffffff",
+                      "inverse-surface": "#2e3037",
+                      "nhs-bright-blue": "#00A9E0",
+                      "on-tertiary": "#ffffff",
+                      "outline": "#727783",
+                      "surface-container-high": "#e7e8f0",
+                      "secondary": "#3d5f92",
+                      "inverse-on-surface": "#eff0f8",
+                      "error-container": "#ffdad6",
+                      "tertiary-fixed-dim": "#c2c7c8"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "sm": "8px",
+                      "margin-mobile": "16px",
+                      "gutter": "16px",
+                      "xs": "4px",
+                      "lg": "24px",
+                      "margin-desktop": "32px",
+                      "md": "16px",
+                      "xl": "32px",
+                      "base": "4px"
+              },
+              "fontFamily": {
+                      "label-status": [
+                              "Hanken Grotesk"
+                      ],
+                      "headline-md": [
+                              "Hanken Grotesk"
+                      ],
+                      "body-sm": [
+                              "Hanken Grotesk"
+                      ],
+                      "body-lg": [
+                              "Hanken Grotesk"
+                      ],
+                      "headline-lg-mobile": [
+                              "Hanken Grotesk"
+                      ],
+                      "headline-lg": [
+                              "Hanken Grotesk"
+                      ],
+                      "body-md": [
+                              "Hanken Grotesk"
+                      ],
+                      "label-caps": [
+                              "JetBrains Mono"
+                      ]
+              },
+              "fontSize": {
+                      "label-status": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "headline-md": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "body-sm": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "body-lg": [
+                              "18px",
+                              {
+                                      "lineHeight": "26px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-lg-mobile": [
+                              "24px",
+                              {
+                                      "lineHeight": "30px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "headline-lg": [
+                              "30px",
+                              {
+                                      "lineHeight": "36px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-md": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "label-caps": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.05em",
+                                      "fontWeight": "600"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+          font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .fill-icon {
+            font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md min-h-screen flex flex-col selection:bg-nhs-blue selection:text-white pb-20 md:pb-0">
+<!-- TopAppBar -->
+<header class="sticky top-0 w-full z-40 flex justify-between items-center px-margin-mobile py-sm bg-surface dark:bg-on-background border-b border-outline-variant dark:border-outline shadow-none">
+<div class="flex items-center gap-sm">
+<div class="w-8 h-8 rounded-full bg-surface-muted flex items-center justify-center text-nhs-blue overflow-hidden shrink-0">
+<img class="w-full h-full object-cover" data-alt="A clean, professional headshot of a clinical staff member in a brightly lit hospital corridor. The lighting is even and soft, reflecting a sterile, modern healthcare environment. The staff member wears a standard issue NHS lanyard and neat scrubs. The background is slightly blurred to maintain focus on the subject. High quality, realistic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCmp7uknYlc7oTb_MVaf8QnqF6hInRj5OMtioKFReJhLAiRWIbQ6Z26kRjfTleYoHaETdCrVJ7l56innoLF185WNaGZDFHt5w1uRbhmX8dxuXWNKQLkuFCqCvR2eR4KrzRLkFwRK5lq-m-whQ2MbOlJKj6N5nC-hgQ2wDdk-xZAXfyv2tg_alAj5yvtq6H5-9jAXYExKJ8qjAW7PjyDVx2QkPFYGKC9ZQ1THfq2WtBpAcKl4QXKx4Vb">
+</div>
+<h1 class="text-headline-md font-headline-md font-bold text-nhs-blue dark:text-nhs-bright-blue tracking-tight">NHS OMFS</h1>
+</div>
+<!-- Desktop Nav -->
+<nav class="hidden md:flex gap-md items-center">
+<a class="text-nhs-blue dark:text-primary-fixed font-bold flex items-center gap-xs px-3 py-2 rounded-lg bg-secondary-container/20 hover:bg-surface-muted transition-colors" href="#">
+<span class="material-symbols-outlined fill-icon text-lg">calendar_today</span>
+                 Rota
+             </a>
+<a class="text-clinical-gray dark:text-surface-variant flex items-center gap-xs px-3 py-2 rounded-lg hover:bg-surface-muted hover:text-nhs-dark-blue transition-colors" href="#">
+<span class="material-symbols-outlined text-lg">menu_book</span>
+                 Handbook
+             </a>
+<a class="text-clinical-gray dark:text-surface-variant flex items-center gap-xs px-3 py-2 rounded-lg hover:bg-surface-muted hover:text-nhs-dark-blue transition-colors" href="#">
+<span class="material-symbols-outlined text-lg">school</span>
+                 Teaching
+             </a>
+<a class="text-clinical-gray dark:text-surface-variant flex items-center gap-xs px-3 py-2 rounded-lg hover:bg-surface-muted hover:text-nhs-dark-blue transition-colors" href="#">
+<span class="material-symbols-outlined text-lg">forum</span>
+                 Noticeboard
+             </a>
+<a class="text-clinical-gray dark:text-surface-variant flex items-center gap-xs px-3 py-2 rounded-lg hover:bg-surface-muted hover:text-nhs-dark-blue transition-colors" href="#">
+<span class="material-symbols-outlined text-lg">admin_panel_settings</span>
+                 Admin
+             </a>
+</nav>
+<button class="text-nhs-blue dark:text-primary-fixed hover:bg-surface-muted dark:hover:bg-tertiary transition-colors p-2 rounded-full flex items-center justify-center opacity-80 duration-150 shrink-0">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+</button>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-grow w-full max-w-7xl mx-auto px-margin-mobile md:px-margin-desktop py-lg space-y-xl">
+<!-- Page Header -->
+<div class="flex justify-between items-end">
+<div>
+<h2 class="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface">Rota Dashboard</h2>
+<p class="font-body-md text-body-md text-clinical-gray mt-1">Current period: 12 Nov - 18 Nov</p>
+</div>
+<button class="hidden md:flex bg-nhs-blue text-white px-4 py-2 rounded-lg items-center gap-sm font-label-status text-label-status hover:bg-nhs-dark-blue transition-colors">
+<span class="material-symbols-outlined text-sm">download</span>
+                Export Schedule
+            </button>
+</div>
+<!-- Hero: Next Shift & Quick Actions (Bento-style layout) -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-md">
+<!-- Next On-Call Hero Card -->
+<div class="md:col-span-2 bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden relative group">
+<!-- Status Bar Indicator -->
+<div class="absolute top-0 left-0 h-full w-1.5 bg-nhs-emergency-red"></div>
+<div class="p-lg flex flex-col h-full justify-between">
+<div class="flex justify-between items-start mb-lg">
+<div>
+<span class="inline-flex items-center gap-xs px-2 py-1 rounded-full bg-error-container text-on-error-container font-label-status text-label-status mb-sm">
+<div class="w-1.5 h-1.5 rounded-full bg-nhs-emergency-red animate-pulse"></div>
+                                Upcoming Call
+                            </span>
+<h3 class="font-headline-md text-headline-md text-on-surface">1st On-Call (Ward/A&amp;E)</h3>
+</div>
+<div class="text-right">
+<div class="font-label-caps text-label-caps text-clinical-gray">TONIGHT</div>
+<div class="font-headline-md text-headline-md text-nhs-blue">20:00 - 08:30</div>
+</div>
+</div>
+<div class="bg-surface-muted rounded-lg p-md mt-auto">
+<div class="flex items-center gap-md mb-2">
+<span class="material-symbols-outlined text-clinical-gray">location_on</span>
+<span class="font-body-md text-body-md">Base: Main Hospital, B Block</span>
+</div>
+<div class="flex items-center gap-md">
+<span class="material-symbols-outlined text-clinical-gray">group</span>
+<span class="font-body-md text-body-md">Covering: 2nd On-Call (Dr. Smith)</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Quick Action Stack -->
+<div class="flex flex-col gap-md">
+<button class="bg-surface-container-lowest border border-outline-variant rounded-xl p-md flex flex-col items-center justify-center h-full gap-sm hover:border-nhs-blue hover:bg-surface-muted transition-all text-center">
+<div class="w-12 h-12 rounded-full bg-secondary-container/30 flex items-center justify-center text-nhs-blue mb-1">
+<span class="material-symbols-outlined fill-icon text-2xl">call</span>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface">On-Call Summary</span>
+<span class="font-body-sm text-body-sm text-clinical-gray">Current live handover details</span>
+</button>
+<button class="bg-surface-container-lowest border border-outline-variant rounded-xl p-md flex flex-col items-center justify-center h-full gap-sm hover:border-nhs-blue hover:bg-surface-muted transition-all text-center">
+<div class="w-12 h-12 rounded-full bg-surface-variant flex items-center justify-center text-on-surface-variant mb-1">
+<span class="material-symbols-outlined text-2xl">swap_horiz</span>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface">Request Swap</span>
+<span class="font-body-sm text-body-sm text-clinical-gray">Initiate shift exchange</span>
+</button>
+</div>
+</div>
+<!-- Weekly Rota Section -->
+<div>
+<div class="flex justify-between items-center mb-md border-b border-outline-variant pb-2">
+<h3 class="font-headline-md text-headline-md text-on-surface flex items-center gap-sm">
+<span class="material-symbols-outlined text-nhs-blue">view_week</span>
+                    Departmental Rota (This Week)
+                </h3>
+<div class="flex gap-xs">
+<button class="p-1 rounded bg-surface-muted text-clinical-gray hover:text-nhs-blue"><span class="material-symbols-outlined">chevron_left</span></button>
+<button class="p-1 rounded bg-surface-muted text-clinical-gray hover:text-nhs-blue"><span class="material-symbols-outlined">chevron_right</span></button>
+</div>
+</div>
+<div class="flex flex-col gap-xs overflow-x-auto pb-4">
+<!-- Day Card (Today) -->
+<div class="bg-surface-container-lowest border-l-4 border-nhs-blue border-y border-r border-y-outline-variant border-r-outline-variant rounded-r-lg p-md flex flex-col md:flex-row md:items-center gap-md hover:bg-surface-muted transition-colors relative shadow-sm ring-1 ring-nhs-blue/20">
+<div class="md:w-32 shrink-0">
+<div class="font-label-caps text-label-caps text-nhs-blue">TODAY</div>
+<div class="font-headline-md text-headline-md">12 Nov</div>
+</div>
+<div class="flex-grow grid grid-cols-1 md:grid-cols-3 gap-sm">
+<!-- Shift Chip -->
+<div class="bg-surface border border-outline-variant rounded-md p-2 flex flex-col">
+<div class="flex justify-between items-start mb-1">
+<span class="font-label-caps text-label-caps text-clinical-gray">08:00 - 17:30</span>
+<span class="w-2 h-2 rounded-full bg-nhs-success-green"></span>
+</div>
+<span class="font-body-md text-body-md font-semibold text-on-surface">Consultant Ward Round</span>
+<span class="font-body-sm text-body-sm text-clinical-gray">Dr. Jones (Cons)</span>
+</div>
+<!-- Shift Chip -->
+<div class="bg-surface border border-outline-variant rounded-md p-2 flex flex-col">
+<div class="flex justify-between items-start mb-1">
+<span class="font-label-caps text-label-caps text-clinical-gray">08:00 - 20:30</span>
+<span class="w-2 h-2 rounded-full bg-nhs-blue"></span>
+</div>
+<span class="font-body-md text-body-md font-semibold text-on-surface">1st On-Call (Day)</span>
+<span class="font-body-sm text-body-sm text-clinical-gray">Dr. Patel (SpR)</span>
+</div>
+<!-- User's Shift Chip -->
+<div class="bg-error-container/20 border border-error-container rounded-md p-2 flex flex-col">
+<div class="flex justify-between items-start mb-1">
+<span class="font-label-caps text-label-caps text-nhs-emergency-red">20:00 - 08:30</span>
+<span class="w-2 h-2 rounded-full bg-nhs-emergency-red animate-pulse"></span>
+</div>
+<span class="font-body-md text-body-md font-semibold text-on-surface">1st On-Call (Night)</span>
+<span class="font-body-sm text-body-sm text-clinical-gray font-bold">You</span>
+</div>
+</div>
+</div>
+<!-- Day Card (Tomorrow) -->
+<div class="bg-surface border border-outline-variant rounded-lg p-md flex flex-col md:flex-row md:items-center gap-md hover:bg-surface-muted transition-colors opacity-75">
+<div class="md:w-32 shrink-0">
+<div class="font-label-caps text-label-caps text-clinical-gray">WEDNESDAY</div>
+<div class="font-headline-md text-headline-md">13 Nov</div>
+</div>
+<div class="flex-grow grid grid-cols-1 md:grid-cols-3 gap-sm">
+<!-- Shift Chip -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-md p-2 flex flex-col">
+<div class="flex justify-between items-start mb-1">
+<span class="font-label-caps text-label-caps text-clinical-gray">08:00 - 13:00</span>
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+</div>
+<span class="font-body-md text-body-md font-semibold text-on-surface">Urgent Clinic</span>
+<span class="font-body-sm text-body-sm text-clinical-gray">Dr. Ali (Cons)</span>
+</div>
+<!-- Shift Chip -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-md p-2 flex flex-col">
+<div class="flex justify-between items-start mb-1">
+<span class="font-label-caps text-label-caps text-clinical-gray">13:30 - 17:30</span>
+<span class="w-2 h-2 rounded-full bg-nhs-success-green"></span>
+</div>
+<span class="font-body-md text-body-md font-semibold text-on-surface">Minor Ops</span>
+<span class="font-body-sm text-body-sm text-clinical-gray">Dr. Patel (SpR)</span>
+</div>
+<!-- Shift Chip (Empty/Off) -->
+<div class="bg-surface border border-dashed border-outline-variant rounded-md p-2 flex items-center justify-center text-clinical-gray">
+<span class="font-body-sm text-body-sm italic">Post-Call (Zero Day)</span>
+</div>
+</div>
+</div>
+<!-- Day Card (Thursday) -->
+<div class="bg-surface border border-outline-variant rounded-lg p-md flex flex-col md:flex-row md:items-center gap-md hover:bg-surface-muted transition-colors">
+<div class="md:w-32 shrink-0">
+<div class="font-label-caps text-label-caps text-clinical-gray">THURSDAY</div>
+<div class="font-headline-md text-headline-md">14 Nov</div>
+</div>
+<div class="flex-grow grid grid-cols-1 md:grid-cols-3 gap-sm">
+<!-- User's Shift Chip -->
+<div class="bg-primary-container/10 border border-primary-container/30 rounded-md p-2 flex flex-col">
+<div class="flex justify-between items-start mb-1">
+<span class="font-label-caps text-label-caps text-nhs-blue">09:00 - 17:00</span>
+</div>
+<span class="font-body-md text-body-md font-semibold text-on-surface">Departmental Teaching</span>
+<span class="font-body-sm text-body-sm text-clinical-gray font-bold">You (Mandatory)</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- BottomNavBar (Mobile Only) -->
+<nav class="md:hidden fixed bottom-0 w-full z-50 flex justify-around items-center px-2 py-2 bg-surface dark:bg-on-background border-t border-outline-variant dark:border-outline shadow-none">
+<a class="flex flex-col items-center justify-center text-nhs-blue dark:text-primary-fixed font-bold bg-secondary-container/20 dark:bg-secondary-container/10 rounded-xl px-2 py-1 scale-95 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined fill-icon text-2xl" data-icon="calendar_today">calendar_today</span>
+<span class="font-label-status text-label-status mt-1">Rota</span>
+</a>
+<a class="flex flex-col items-center justify-center text-clinical-gray dark:text-surface-variant hover:text-nhs-dark-blue dark:hover:text-primary-fixed-dim px-2 py-1 transition-colors" href="#">
+<span class="material-symbols-outlined text-2xl" data-icon="menu_book">menu_book</span>
+<span class="font-label-status text-label-status mt-1">Handbook</span>
+</a>
+<a class="flex flex-col items-center justify-center text-clinical-gray dark:text-surface-variant hover:text-nhs-dark-blue dark:hover:text-primary-fixed-dim px-2 py-1 transition-colors" href="#">
+<span class="material-symbols-outlined text-2xl" data-icon="school">school</span>
+<span class="font-label-status text-label-status mt-1">Teaching</span>
+</a>
+<a class="flex flex-col items-center justify-center text-clinical-gray dark:text-surface-variant hover:text-nhs-dark-blue dark:hover:text-primary-fixed-dim px-2 py-1 transition-colors relative" href="#">
+<div class="absolute top-1 right-2 w-2 h-2 bg-nhs-emergency-red rounded-full"></div>
+<span class="material-symbols-outlined text-2xl" data-icon="forum">forum</span>
+<span class="font-label-status text-label-status mt-1">Noticeboard</span>
+</a>
+<a class="flex flex-col items-center justify-center text-clinical-gray dark:text-surface-variant hover:text-nhs-dark-blue dark:hover:text-primary-fixed-dim px-2 py-1 transition-colors" href="#">
+<span class="material-symbols-outlined text-2xl" data-icon="admin_panel_settings">admin_panel_settings</span>
+<span class="font-label-status text-label-status mt-1">Admin</span>
+</a>
+</nav>
+
+
+<a href="#" class="fixed bottom-24 right-4 md:bottom-8 md:right-8 w-14 h-14 bg-nhs-blue text-white rounded-full flex items-center justify-center shadow-lg hover:bg-nhs-dark-blue transition-all z-50 group" aria-label="Open Chat">
+  <span class="material-symbols-outlined text-2xl group-hover:scale-110 transition-transform">forum</span>
+</a></body></html>

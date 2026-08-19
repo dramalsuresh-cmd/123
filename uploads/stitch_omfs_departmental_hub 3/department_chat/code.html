@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>OMFS Department Chat</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&amp;family=JetBrains+Mono:wght@600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "outline": "#727783",
+                      "surface-container-highest": "#e1e2ea",
+                      "inverse-surface": "#2e3037",
+                      "nhs-dark-blue": "#002F5F",
+                      "nhs-bright-blue": "#00A9E0",
+                      "secondary-fixed": "#d5e3ff",
+                      "surface-container-low": "#f2f3fb",
+                      "nhs-blue": "#005EB8",
+                      "inverse-primary": "#a9c7ff",
+                      "on-error": "#ffffff",
+                      "on-background": "#191c21",
+                      "clinical-gray": "#768692",
+                      "tertiary": "#43484a",
+                      "surface-tint": "#005db6",
+                      "primary-container": "#005eb8",
+                      "on-surface-variant": "#424752",
+                      "on-primary-fixed-variant": "#00468c",
+                      "nhs-emergency-red": "#DA291C",
+                      "surface-dim": "#d8dae2",
+                      "on-tertiary-container": "#d6dbdc",
+                      "primary": "#00478d",
+                      "on-secondary-container": "#2e5183",
+                      "primary-fixed": "#d6e3ff",
+                      "tertiary-fixed": "#dee3e4",
+                      "surface-variant": "#e1e2ea",
+                      "error-container": "#ffdad6",
+                      "on-secondary-fixed-variant": "#234778",
+                      "on-tertiary": "#ffffff",
+                      "tertiary-container": "#5b6061",
+                      "nhs-success-green": "#0072CE",
+                      "outline-variant": "#c2c6d4",
+                      "on-primary-fixed": "#001b3d",
+                      "error": "#ba1a1a",
+                      "secondary": "#3d5f92",
+                      "tertiary-fixed-dim": "#c2c7c8",
+                      "surface": "#f9f9ff",
+                      "background": "#f9f9ff",
+                      "inverse-on-surface": "#eff0f8",
+                      "on-primary": "#ffffff",
+                      "secondary-container": "#a4c5fe",
+                      "on-error-container": "#93000a",
+                      "on-secondary": "#ffffff",
+                      "primary-fixed-dim": "#a9c7ff",
+                      "surface-container": "#ecedf6",
+                      "on-primary-container": "#c8daff",
+                      "surface-muted": "#F0F4F5",
+                      "on-secondary-fixed": "#001b3c",
+                      "on-tertiary-fixed": "#171c1e",
+                      "surface-container-lowest": "#ffffff",
+                      "on-surface": "#191c21",
+                      "secondary-fixed-dim": "#a8c8ff",
+                      "on-tertiary-fixed-variant": "#424849",
+                      "surface-container-high": "#e7e8f0",
+                      "surface-bright": "#f9f9ff"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "margin-mobile": "16px",
+                      "margin-desktop": "32px",
+                      "lg": "24px",
+                      "base": "4px",
+                      "xl": "32px",
+                      "sm": "8px",
+                      "xs": "4px",
+                      "gutter": "16px",
+                      "md": "16px"
+              },
+              "fontFamily": {
+                      "headline-lg-mobile": [
+                              "Hanken Grotesk"
+                      ],
+                      "body-sm": [
+                              "Hanken Grotesk"
+                      ],
+                      "body-md": [
+                              "Hanken Grotesk"
+                      ],
+                      "label-caps": [
+                              "JetBrains Mono"
+                      ],
+                      "label-status": [
+                              "Hanken Grotesk"
+                      ],
+                      "headline-md": [
+                              "Hanken Grotesk"
+                      ],
+                      "body-lg": [
+                              "Hanken Grotesk"
+                      ],
+                      "headline-lg": [
+                              "Hanken Grotesk"
+                      ]
+              },
+              "fontSize": {
+                      "headline-lg-mobile": [
+                              "24px",
+                              {
+                                      "lineHeight": "30px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-sm": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "body-md": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "label-caps": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.05em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "label-status": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "headline-md": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "body-lg": [
+                              "18px",
+                              {
+                                      "lineHeight": "26px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-lg": [
+                              "30px",
+                              {
+                                      "lineHeight": "36px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "700"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background font-body-md h-screen flex flex-col overflow-hidden">
+<!-- TopAppBar -->
+<header class="bg-surface sticky top-0 w-full z-40 flex justify-between items-center px-margin-mobile py-sm border-b border-outline-variant">
+<button class="text-nhs-blue p-2 -ml-2 rounded-full hover:bg-surface-muted transition-colors flex items-center justify-center">
+<span class="material-symbols-outlined" data-icon="arrow_back">arrow_back</span>
+</button>
+<h1 class="font-headline-md text-headline-md text-nhs-blue font-bold tracking-tight">Department Chat</h1>
+<div class="w-10"></div> <!-- Spacer for centering -->
+</header>
+<!-- Confidentiality Banner -->
+<div class="bg-error-container text-on-error-container px-margin-mobile py-sm flex items-start gap-3 border-b border-error/20 shrink-0">
+<span class="material-symbols-outlined text-error mt-0.5" data-icon="warning">warning</span>
+<div class="flex-1">
+<p class="font-label-status text-label-status text-error uppercase mb-1">IMPORTANT</p>
+<p class="font-body-sm text-body-sm text-on-error-container">Patient identifiable information must not be shared in this chat. Use official hospital channels for clinical documentation.</p>
+</div>
+</div>
+<!-- Chat Interface -->
+<main class="flex-1 overflow-y-auto p-margin-mobile flex flex-col gap-md bg-surface-muted">
+<!-- Date Divider -->
+<div class="flex justify-center my-2">
+<span class="bg-surface text-on-surface-variant font-label-caps text-label-caps px-3 py-1 rounded-full shadow-sm text-[10px]">TODAY</span>
+</div>
+<!-- Message: Incoming -->
+<div class="flex items-end gap-3 max-w-[85%]">
+<div class="w-8 h-8 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary-container font-label-status text-label-status shrink-0 overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="A small, professional headshot portrait of a female nurse wearing clinical blue scrubs, standing against a neutral clinical background with soft, bright hospital lighting. The image is clean and highly detailed." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAhKIt1qvzk_f3GVUo1v7NpYOh_KLJIVz8MMp1s0LD_IPO6xAAGzcwOHIA9OVWX_f47PpibVayEh2GwPLkrWW9Pu8zJ5hhoFsIJFgF2qDwm8K1sZr1zplbciDU3tx0FP__LU9fPL52iFg6wdXhnw3mLKg0lzoZdNr3XNt7lwz38SgKRp3LAslkUfAnkH2Qnb8xVkNtZOFsQqqvZiUQDZmkZtibHChyK1-2aRNILCEzssBkmiHsQ0Z7g"/>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-label-caps text-[10px] text-on-surface-variant ml-1">Nurse Jones • 09:41</span>
+<div class="bg-surface border border-outline-variant rounded-xl rounded-bl-none p-3 shadow-sm">
+<p class="font-body-md text-body-md text-on-surface">Has the morning rota been updated for theatre 3?</p>
+</div>
+</div>
+</div>
+<!-- Message: Outgoing -->
+<div class="flex items-end gap-3 max-w-[85%] self-end flex-row-reverse">
+<div class="w-8 h-8 rounded-full bg-primary-container flex items-center justify-center text-on-primary font-label-status text-label-status shrink-0 overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="A small, professional headshot portrait of a male doctor wearing a white coat over a blue shirt, standing against a neutral clinical background with soft, bright hospital lighting. The image is clean and highly detailed." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAKdQxLm0atDZ9QwsGHA_95IJSv2lLYHqvoqjYuYPZ1yJM1GfzsqsrPf3mnkrk67RPDTELvfxRl6bsj38Iy9y76ZLthAOzFMGizhIsSilRharJ86r_qNAcBVSGVaO6MJyOuHouvOX9gS7XDodvFby113FLwutDEdCwMsRm0dRMSSnAg9kp1UmrSsJHdO4KLQexGICSVtlYgi0yGp2PEQ2bfu5NF2bwz74_GVjKsxfzPis67NgB-I8YT"/>
+</div>
+<div class="flex flex-col gap-1 items-end">
+<span class="font-label-caps text-[10px] text-on-surface-variant mr-1">Dr. Smith • 09:45</span>
+<div class="bg-nhs-blue text-on-primary rounded-xl rounded-br-none p-3 shadow-sm">
+<p class="font-body-md text-body-md text-on-primary">Yes, updated now. I'll be covering until 13:00.</p>
+</div>
+</div>
+</div>
+<!-- Message: Incoming with Attachment-->
+<div class="flex items-end gap-3 max-w-[85%]">
+<div class="w-8 h-8 rounded-full bg-tertiary-container flex items-center justify-center text-on-tertiary font-label-status text-label-status shrink-0 overflow-hidden">
+<span class="font-bold">SP</span>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-label-caps text-[10px] text-on-surface-variant ml-1">Dr. Patel • 10:12</span>
+<div class="bg-surface border border-outline-variant rounded-xl rounded-bl-none p-3 shadow-sm flex flex-col gap-2">
+<p class="font-body-md text-body-md text-on-surface">Please review the new updated SOP for post-op care before the afternoon list.</p>
+<div class="flex items-center gap-3 p-2 bg-surface-container-low rounded-lg border border-outline-variant/50">
+<div class="bg-nhs-blue/10 p-2 rounded text-nhs-blue">
+<span class="material-symbols-outlined text-[20px]" data-icon="description">description</span>
+</div>
+<div class="flex-1 overflow-hidden">
+<p class="font-label-status text-label-status text-on-surface truncate">Updated_Post_Op_SOP.pdf</p>
+<p class="font-label-caps text-[10px] text-on-surface-variant">2.4 MB</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- Input Area -->
+<footer class="bg-surface border-t border-outline-variant px-margin-mobile py-sm shrink-0 sticky bottom-0 z-50">
+<div class="flex items-end gap-2">
+<button class="p-2 text-clinical-gray hover:text-nhs-blue hover:bg-surface-muted rounded-full transition-colors shrink-0 mb-1">
+<span class="material-symbols-outlined" data-icon="attach_file">attach_file</span>
+</button>
+<div class="flex-1 bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden focus-within:border-nhs-blue focus-within:ring-1 focus-within:ring-nhs-blue transition-all">
+<textarea class="w-full bg-transparent border-none focus:ring-0 resize-none py-3 px-4 font-body-md text-body-md text-on-surface max-h-32 placeholder:text-clinical-gray/70" placeholder="Type a message..." rows="1" style="min-height: 48px;"></textarea>
+</div>
+<button class="p-3 bg-nhs-blue text-on-primary rounded-full hover:bg-primary transition-colors shrink-0 shadow-sm flex items-center justify-center mb-0.5">
+<span class="material-symbols-outlined" data-icon="send">send</span>
+</button>
+</div>
+</footer>
+</body></html>
