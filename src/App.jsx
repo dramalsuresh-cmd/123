@@ -6,12 +6,12 @@ import {
   Link2, GraduationCap, ClipboardCheck, Video, Settings2, Stethoscope, Bell,
   BellOff, Image as ImageIcon, Camera, Moon, Sun, Download, Paperclip, UserCheck, FileText,
   ChevronRight, ArrowLeft, Phone, Syringe, Baby, Building2, ClipboardList, CalendarPlus,
-  Monitor, Mail, RotateCcw, Save, Repeat, ArrowRight
+  Monitor, Mail, RotateCcw, Save, Repeat, ArrowRight, Lock, MessageCircle, MapPin, Clock
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, getDocs,
-  collection, onSnapshot, query, orderBy, limit
+  collection, onSnapshot, query, orderBy, limit, where
 } from "firebase/firestore";
 import { db, authReady, isConfigured } from "./firebase.js";
 
@@ -31,7 +31,7 @@ async function sha256(text) {
     return "x" + h.toString(16);
   }
 }
-const BUILD = "Clinical Pulse · v2.4";
+const BUILD = "Clinical Pulse · v2.5";
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 function fmtWhen(ts) {
   const d = new Date(ts); const now = new Date();
@@ -243,6 +243,180 @@ const swapNeedsMe = (s, me) =>
   (s.status === "pending_admin" && me.isAdmin);
 
 const GUIDE_CATS = ["Guideline", "SOP", "Protocol", "Reminder", "Teaching", "Other"];
+
+/* ================= Night SHO guide =================
+   Reformatted from the department's "OMFS Abscess & Infection — Quick Clinical Handbook",
+   itself taken from the OMFS SHO cheat sheet. Nothing clinical has been added to the source.
+   Admins can edit, hide or add to any of it in the app; this is what shows until they do. */
+const NIGHT_TOPICS = [
+  { id: "ludwigs", label: "Ludwig's angina", icon: "Siren" },
+  { id: "submandibular", label: "Submandibular space", icon: "Stethoscope" },
+  { id: "abscess", label: "Dental abscess", icon: "Syringe" },
+  { id: "orbital", label: "Periorbital & orbital", icon: "Eye" },
+  { id: "oneminute", label: "One-minute guide", icon: "ClipboardList" },
+  { id: "about", label: "About this guide", icon: "Info" }
+];
+const NIGHT_GUIDE = [
+  { id: "n1", n: "1.1", title: "Recognise", topicId: "ludwigs", blocks: [
+    { t: "red", x: "Surgical and airway emergency." },
+    { t: "ul", x: [
+      "Bilateral swelling of the neck.",
+      "Poor mouth opening.",
+      "Bilateral floor-of-mouth swelling with displaced tongue.",
+      "Temperature, tachycardia or septic picture.",
+      "Difficulty swallowing and \"hot potato\" voice.",
+      "Stridor is a late sign.",
+      "\"Bull neck\" appearance."
+    ] }
+  ] },
+  { id: "n2", n: "1.2", title: "Immediate assessment", topicId: "ludwigs", blocks: [
+    { t: "ul", x: [
+      "Involve A&E seniors; use the resus bay if severe.",
+      "Contact the OMFS registrar / on-call senior immediately.",
+      "Involve anaesthetics."
+    ] },
+    { t: "h", x: "Imaging" },
+    { t: "p", x: "Await assessment by the OMFS registrar. The patient may be too unwell to lie flat for scans/imaging. Severe cases go straight to theatre." }
+  ] },
+  { id: "n3", n: "1.3", title: "Immediate pathway", topicId: "ludwigs", blocks: [
+    { t: "ul", x: [
+      "Bloods and IV cannula at the same time.",
+      "Call the maxillofacial registrar and anaesthetics.",
+      "IV antibiotics.",
+      "IV dexamethasone 6.6 mg.",
+      "Analgesia.",
+      "Keep NBM.",
+      "If not already in resus, move the patient there.",
+      "Continue monitoring and keep the patient sitting upright."
+    ] }
+  ] },
+  { id: "n4", n: "2.1", title: "Key clinical findings", topicId: "submandibular", blocks: [
+    { t: "p", x: "Admit." },
+    { t: "h", x: "Intra-oral" },
+    { t: "ul", x: [
+      "Key finding: inability to palpate the lower border of the mandible.",
+      "Poor mouth opening.",
+      "Intra-oral swelling.",
+      "Pain on palpation.",
+      "Possible oozing abscess.",
+      "Foul smell or taste."
+    ] },
+    { t: "h", x: "Extra-oral" },
+    { t: "ul", x: [
+      "Swelling under the jaw.",
+      "Document exactly which spaces it tracks to.",
+      "Pain on palpation over the mandible.",
+      "Fluctuant swelling."
+    ] },
+    { t: "warn", x: "Can you feel the lower border of the mandible? If not — likely submandibular space abscess." }
+  ] },
+  { id: "n5", n: "2.2", title: "Investigations & escalation", topicId: "submandibular", blocks: [
+    { t: "ul", x: ["FBC", "CRP", "HbA1c", "X-ray OPG"] },
+    { t: "red", x: "Escalate immediately to the OMFS registrar for any airway concerns, worrying signs, or tracking to the neck." }
+  ] },
+  { id: "n6", n: "2.3", title: "Management pathway", topicId: "submandibular", blocks: [
+    { t: "ul", x: [
+      "Bloods and IV cannula.",
+      "X-ray PA mandible; OPG if airway concerns.",
+      "Contact the maxillofacial registrar and anaesthetics.",
+      "Admit.",
+      "NBM from 00:00.",
+      "Add to emergency list.",
+      "IV co-amoxiclav.",
+      "IV dexamethasone 6.6 mg.",
+      "IV paracetamol.",
+      "IV fluids.",
+      "Chlorhexidine mouthwash."
+    ] }
+  ] },
+  { id: "n7", n: "3.1", title: "Typical features & assessment", topicId: "abscess", blocks: [
+    { t: "p", x: "Discharge or admit — based on clinical features." },
+    { t: "ul", x: [
+      "Localised swelling.",
+      "Pain.",
+      "Foul smell or taste.",
+      "Possible discharge from the site.",
+      "Heat/cold intolerance."
+    ] },
+    { t: "h", x: "Assessment" },
+    { t: "ul", x: [
+      "Perform intra-oral and extra-oral examination.",
+      "Check for spread around the face, neck and eye — this guides the decision."
+    ] }
+  ] },
+  { id: "n8", n: "3.2", title: "Investigations & reasons to admit", topicId: "abscess", blocks: [
+    { t: "ul", x: ["FBC and CRP.", "X-ray PA mandible.", "X-ray OPG — a must."] },
+    { t: "h", x: "Reasons to admit" },
+    { t: "ul", x: [
+      "Extensive swelling.",
+      "Trismus.",
+      "Sepsis.",
+      "Failed oral antibiotics.",
+      "Tracking to the eye.",
+      "Immunosuppression."
+    ] }
+  ] },
+  { id: "n9", n: "3.3", title: "Decision pathway", topicId: "abscess", blocks: [
+    { t: "kv", x: [
+      ["No swelling + no significantly raised infection markers", "Managed by the regular / emergency dentist. Hand over the details so the day team can decide whether further hospital review is needed."],
+      ["Limited swelling + no significantly raised infection markers", "Managed by the dentist; home with oral antibiotics. Hand over the details for the day team."],
+      ["Meets a reason for admission", "IV antibiotics + IV fluids + IV dexamethasone if significant swelling + add to the emergency list + chlorhexidine mouthwash."]
+    ] }
+  ] },
+  { id: "n10", n: "4.1", title: "Typical features", topicId: "orbital", blocks: [
+    { t: "p", x: "Admit — distinguish pre-septal from post-septal." },
+    { t: "ul", x: [
+      "Erythema, swelling, warmth and tenderness around the eye.",
+      "Post-septal (orbital cellulitis): infection within the orbit, pressing on the optic nerve and other cranial nerves.",
+      "Pain on eye movement.",
+      "Decreased eye movement.",
+      "Visual changes.",
+      "Abnormal pupil reflex.",
+      "Proptosis.",
+      "Fever.",
+      "Tense globe."
+    ] }
+  ] },
+  { id: "n11", n: "4.2", title: "Pre-septal vs post-septal", topicId: "orbital", blocks: [
+    { t: "red", x: "Post-septal / orbital cellulitis is an emergency." },
+    { t: "h", x: "Pre-septal" },
+    { t: "ul", x: [
+      "No eye symptoms.",
+      "If clinically well with no vision changes — admit and give IV co-amoxiclav."
+    ] },
+    { t: "h", x: "Post-septal / orbital cellulitis" },
+    { t: "ul", x: [
+      "Vision changes OR painful eye movements OR red eye / corneal injection.",
+      "Admit.",
+      "IV antibiotics as per the microbiology guide.",
+      "CT orbits.",
+      "Ophthalmology referral.",
+      "Discuss with the maxillofacial registrar."
+    ] }
+  ] },
+  { id: "n12", n: "4.3", title: "Imaging & warnings", topicId: "orbital", blocks: [
+    { t: "h", x: "Imaging" },
+    { t: "p", x: "CT orbits." },
+    { t: "warn", x: "Sinusitis can present with orbital cellulitis. If sinusitis is suspected or confirmed on CT, refer to ENT rather than OMFS." },
+    { t: "warn", x: "Any periorbital infection can spread retrograde through veins and cause cavernous sinus thrombosis; the source advises aggressive treatment." }
+  ] },
+  { id: "n13", n: "5.1", title: "If you see… think, do", topicId: "oneminute", blocks: [
+    { t: "p", x: "For rapid orientation — refer to the full sections for the source detail." },
+    { t: "kv", x: [
+      ["Bilateral floor-of-mouth + neck swelling, tongue displacement, sepsis or airway concern", "Ludwig's angina — airway emergency. OMFS + anaesthetics + senior A&E; resus if severe."],
+      ["Cannot feel the lower border of the mandible", "Submandibular space abscess. Admit — OMFS + anaesthetics."],
+      ["Dental abscess", "Assess spread + systemic markers. Admission triggers include extensive swelling, trismus, sepsis, failed oral antibiotics, eye tracking or immunosuppression."],
+      ["Periorbital infection", "Distinguish pre-septal from post-septal. Painful eye movement, visual change or red eye — post-septal emergency pathway."]
+    ] }
+  ] },
+  { id: "n14", n: "6.1", title: "About this guide", topicId: "about", blocks: [
+    { t: "p", x: "Rapid recognition, assessment, escalation and initial management for the OMFS bleep overnight." },
+    { t: "warn", x: "Always follow local hospital protocols, antimicrobial guidance and emergency pathways." },
+    { t: "p", x: "A reformatted version of the uploaded one-page OMFS Abscess & Infections mind map. Clinical details such as drug choices and doses are reproduced from that source and should be checked against current local guidance before use." }
+  ] }
+];
+const NIGHT_BASE_IDS = {};
+NIGHT_GUIDE.forEach(s => { NIGHT_BASE_IDS[s.id] = true; });
 
 /* ================= handbook content (DCT Handbook 2026/27) ================= */
 const HANDBOOK = [
@@ -977,6 +1151,10 @@ export default function OMFSApp() {
   const [handbookEdits, setHandbookEdits] = useState([]);
   const [nightsSections, setNightsSections] = useState([]);
   const [swaps, setSwaps] = useState([]);
+  const [keyNumbers, setKeyNumbers] = useState(KEY_NUMBERS);
+  const [audits, setAudits] = useState([]);
+  const [auditMeta, setAuditMeta] = useState({});
+  const [dms, setDms] = useState([]);
   const [pageDocs, setPageDocs] = useState({});
   const [teaching, setTeaching] = useState([]);
   const [notifPermission, setNotifPermission] = useState(
@@ -1068,6 +1246,24 @@ export default function OMFSApp() {
       (snap) => setSwaps(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
       (err) => console.error("swaps listener:", err)
     );
+    const unsubKN = onSnapshot(
+      doc(db, "meta", "keyNumbers"),
+      (snap) => {
+        const rows = snap.exists() ? snap.data().rows : null;
+        setKeyNumbers(Array.isArray(rows) && rows.length ? rows.map(r => [r.label || "", r.value || ""]) : KEY_NUMBERS);
+      },
+      (err) => console.error("keyNumbers listener:", err)
+    );
+    const unsubAu = onSnapshot(
+      collection(db, "audits"),
+      (snap) => setAudits(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.at || 0) - (a.at || 0))),
+      (err) => console.error("audits listener:", err)
+    );
+    const unsubAM = onSnapshot(
+      doc(db, "meta", "auditMeeting"),
+      (snap) => setAuditMeta(snap.exists() ? snap.data() : {}),
+      (err) => console.error("auditMeeting listener:", err)
+    );
     const unsubNi = onSnapshot(
       collection(db, "nightsSections"),
       (snap) => setNightsSections(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
@@ -1088,7 +1284,10 @@ export default function OMFSApp() {
       (snap) => setDirectory(snap.docs.map(d => ({ username: d.id, name: d.data().name }))),
       (err) => console.error("directory listener:", err)
     );
-    return () => { unsubN(); unsubG(); unsubQ(); unsubD(); unsubE(); unsubH(); unsubNi(); unsubPD(); unsubSw(); };
+    return () => {
+      unsubN(); unsubG(); unsubQ(); unsubD(); unsubE(); unsubH(); unsubNi(); unsubPD(); unsubSw();
+      unsubKN(); unsubAu(); unsubAM();
+    };
   }, [phase]);
 
   /* ---------- chat listener (only while Chat tab is open) ---------- */
@@ -1101,6 +1300,18 @@ export default function OMFSApp() {
     );
     return () => unsub();
   }, [phase, tab]);
+
+  /* ---------- direct messages: only the two people in a thread ever load it ---------- */
+  useEffect(() => {
+    if (phase !== "in" || !me || tab !== "board") return;
+    const unsub = onSnapshot(
+      query(collection(db, "dms"), where("members", "array-contains", me.username), limit(500)),
+      (snap) => setDms(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.at || 0) - (b.at || 0))),
+      (err) => console.error("dms listener:", err)
+    );
+    return () => unsub();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, tab, me && me.username]);
 
   /* ---------- rota listener (Home needs the latest one for the on-call box; Rota tab needs the full list) ---------- */
   useEffect(() => {
@@ -1314,6 +1525,82 @@ export default function OMFSApp() {
     } catch (e) { console.error(e); toast("Couldn't clear the chat"); }
   };
 
+  /* ---------- direct messages ---------- */
+  const sendDm = async (toUn, text) => {
+    const t = String(text || "").trim();
+    if (!t || !toUn) return;
+    const peer = directory.find(d => d.username === toUn);
+    try {
+      await addDoc(collection(db, "dms"), {
+        members: [me.username, toUn].sort(),
+        fromUn: me.username, fromName: me.name,
+        toUn, toName: peer ? peer.name : toUn,
+        text: t, at: Date.now()
+      });
+    } catch (e) { console.error(e); toast("Message didn't send — check your connection"); }
+  };
+  const deleteDm = async (id) => {
+    try { await deleteDoc(doc(db, "dms", id)); }
+    catch (e) { console.error(e); toast("Couldn't delete that"); }
+  };
+
+  /* ---------- key numbers on Home ---------- */
+  const saveKeyNumbers = async (rows) => {
+    const clean = (rows || [])
+      .map(r => ({ label: String(r[0] || "").trim(), value: String(r[1] || "").trim() }))
+      .filter(r => r.label || r.value);
+    try {
+      await setDoc(doc(db, "meta", "keyNumbers"), { rows: clean, by: me.name, at: Date.now() });
+      toast("Key numbers saved");
+    } catch (e) { console.error(e); toast("Couldn't save that"); }
+  };
+
+  /* ---------- audits ----------
+     Anyone can add a programme; it only appears department-wide once an admin approves it. */
+  const createAudit = async (data) => {
+    try {
+      const rec = {
+        title: data.title, authors: data.authors || [], status: data.status || "ongoing",
+        notes: data.notes || "", approved: !!me.isAdmin,
+        byUn: me.username, by: me.name, at: Date.now()
+      };
+      if (me.isAdmin) { rec.approvedBy = me.name; rec.approvedAt = Date.now(); }
+      await addDoc(collection(db, "audits"), rec);
+      toast(me.isAdmin ? "Added" : "Sent to the admins for approval");
+    } catch (e) { console.error(e); toast("Couldn't save that"); }
+  };
+  const updateAudit = async (audit, data) => {
+    try {
+      await updateDoc(doc(db, "audits", audit.id), {
+        title: data.title, authors: data.authors || [],
+        status: data.status, notes: data.notes || "",
+        editedBy: me.name, editedAt: Date.now()
+      });
+      toast("Saved");
+    } catch (e) { console.error(e); toast("Couldn't save that"); }
+  };
+  const setAuditStatus = async (audit, status) => {
+    try { await updateDoc(doc(db, "audits", audit.id), { status, statusBy: me.name, statusAt: Date.now() }); }
+    catch (e) { console.error(e); toast("Couldn't save that"); }
+  };
+  const approveAudit = async (audit, ok) => {
+    try {
+      if (ok) await updateDoc(doc(db, "audits", audit.id), { approved: true, approvedBy: me.name, approvedAt: Date.now() });
+      else await deleteDoc(doc(db, "audits", audit.id));
+      toast(ok ? "Published to the team" : "Rejected");
+    } catch (e) { console.error(e); toast("Couldn't save that"); }
+  };
+  const deleteAudit = async (audit) => {
+    try { await deleteDoc(doc(db, "audits", audit.id)); toast("Deleted"); }
+    catch (e) { console.error(e); toast("Couldn't delete that"); }
+  };
+  const saveAuditMeta = async (data) => {
+    try {
+      await setDoc(doc(db, "meta", "auditMeeting"), { ...data, by: me.name, at: Date.now() }, { merge: true });
+      toast("Saved");
+    } catch (e) { console.error(e); toast("Couldn't save that"); }
+  };
+
   /* ---------- rota ---------- */
   const uploadRota = async (file, label) => {
     try {
@@ -1463,6 +1750,18 @@ export default function OMFSApp() {
         : "Marked as not approved");
     } catch (e) { console.error(e); toast("Couldn't save that"); }
   };
+  const deleteSwap = async (swap) => {
+    try { await deleteDoc(doc(db, "swaps", swap.id)); toast("Deleted"); }
+    catch (e) { console.error(e); toast("Couldn't delete that"); }
+  };
+  const clearSwapHistory = async () => {
+    const done = swaps.filter(s => s.status !== "pending_peer" && s.status !== "pending_admin");
+    if (!done.length) { toast("Nothing to clear"); return; }
+    try {
+      await Promise.all(done.map(s => deleteDoc(doc(db, "swaps", s.id))));
+      toast("Swap history cleared");
+    } catch (e) { console.error(e); toast("Couldn't clear the history"); }
+  };
   const cancelSwap = async (swap) => {
     try { await updateDoc(doc(db, "swaps", swap.id), { status: "cancelled", cancelledAt: Date.now() }); toast("Withdrawn"); }
     catch (e) { console.error(e); toast("Couldn't withdraw that"); }
@@ -1607,7 +1906,14 @@ export default function OMFSApp() {
   /* ---------- Night SHO page ---------- */
   const saveNightsSection = async (section, data) => {
     try {
-      if (section) {
+      if (section && !section.custom) {
+        await setDoc(doc(db, "nightsSections", section.id), {
+          title: data.title, textBody: data.textBody,
+          topicId: data.topicId || section.topicId, topicLabel: data.topicLabel || "",
+          topicIcon: data.topicIcon || "", files: section.files || [],
+          hidden: false, by: me.name, at: Date.now()
+        });
+      } else if (section) {
         await updateDoc(doc(db, "nightsSections", section.id), {
           title: data.title, textBody: data.textBody,
           topicId: data.topicId, topicLabel: data.topicLabel || "",
@@ -1624,13 +1930,30 @@ export default function OMFSApp() {
       toast("Saved");
     } catch (e) { console.error(e); toast("Couldn't save that"); }
   };
+  const resetNightsSection = async (id) => {
+    try { await deleteDoc(doc(db, "nightsSections", id)); toast("Back to the original text"); }
+    catch (e) { console.error(e); toast("Couldn't undo that"); }
+  };
   const deleteNightsSection = async (section) => {
-    try { await deleteDoc(doc(db, "nightsSections", section.id)); toast("Removed"); }
-    catch (e) { console.error(e); toast("Couldn't remove that"); }
+    try {
+      if (section.custom) await deleteDoc(doc(db, "nightsSections", section.id));
+      else await setDoc(doc(db, "nightsSections", section.id), {
+        title: section.title,
+        textBody: section.textBody != null ? section.textBody : blocksToText(section.blocks),
+        topicId: section.topicId, files: section.files || [], hidden: true, by: me.name, at: Date.now()
+      });
+      toast("Removed");
+    } catch (e) { console.error(e); toast("Couldn't remove that"); }
   };
   const setNightsFiles = async (section, files) => {
-    try { await updateDoc(doc(db, "nightsSections", section.id), { files }); }
-    catch (e) { console.error(e); toast("Couldn't save that"); }
+    try {
+      await setDoc(doc(db, "nightsSections", section.id), {
+        title: section.title,
+        textBody: section.textBody != null ? section.textBody : blocksToText(section.blocks),
+        topicId: section.topicId, topicLabel: section.topicLabel || "", topicIcon: section.topicIcon || "",
+        files, hidden: false, by: me.name, at: Date.now()
+      }, { merge: true });
+    } catch (e) { console.error(e); toast("Couldn't save that"); }
   };
 
   /* ---------- teaching ---------- */
@@ -1847,6 +2170,9 @@ export default function OMFSApp() {
                   onOpenTeaching={() => openTab("teaching")}
                   onOpenSwaps={() => openTab("swaps")}
                   swapBadge={swaps.filter(s => swapNeedsMe(s, me)).length}
+                  onOpenAudits={() => openTab("audits")}
+                  auditBadge={me.isAdmin ? audits.filter(a => !a.approved).length : 0}
+                  keyNumbers={keyNumbers} onSaveKeyNumbers={saveKeyNumbers}
                   onOpenMapping={(rota) => setMappingRota(rota)}
                   onSaveQuickLink={saveQuickLink} onDeleteQuickLink={deleteQuickLink}
                   onSaveEmergencyShortcut={saveEmergencyShortcut}
@@ -1870,14 +2196,24 @@ export default function OMFSApp() {
                   onCreate={createSwap} onPeerRespond={peerRespondSwap}
                   onAdminRespond={adminRespondSwap} onCancel={cancelSwap}
                   onMarkRotaUpdated={markSwapRotaUpdated}
+                  onDelete={deleteSwap} onClearHistory={clearSwapHistory}
+                />
+              )}
+              {tab === "audits" && (
+                <AuditsTab
+                  audits={audits} meta={auditMeta} me={me} directory={directory} isAdmin={me.isAdmin}
+                  onBack={() => openTab("home")}
+                  onCreate={createAudit} onUpdate={updateAudit} onSetStatus={setAuditStatus}
+                  onApprove={approveAudit} onDelete={deleteAudit} onSaveMeta={saveAuditMeta}
+                  onUploadFile={uploadDocFile} onOpenFile={openDocFile}
                 />
               )}
               {tab === "nights" && (
                 <NightsTab
                   sections={nightsSections} isAdmin={me.isAdmin}
                   pageFiles={pageDocs.nights || []}
-                  onSaveSection={saveNightsSection} onRemoveSection={deleteNightsSection}
-                  onSetSectionFiles={setNightsFiles}
+                  onSaveSection={saveNightsSection} onResetSection={resetNightsSection}
+                  onRemoveSection={deleteNightsSection} onSetSectionFiles={setNightsFiles}
                   onUploadFile={uploadDocFile} onOpenFile={openDocFile}
                   onAddPageDoc={(m) => addPageDoc("nights", m)} onRemovePageDoc={(i) => removePageDoc("nights", i)}
                 />
@@ -1886,6 +2222,7 @@ export default function OMFSApp() {
                 <BoardTab
                   view={boardView} setView={setBoardView}
                   chat={chat} me={me} directory={directory} onSend={sendChat} onDelete={deleteChatMsg}
+                  dms={dms} onSendDm={sendDm} onDeleteDm={deleteDm}
                   guides={guides} isAdmin={me.isAdmin}
                   onAddGuide={() => setEditor({ kind: "guide", item: null })}
                   onEditGuide={(g) => setEditor({ kind: "guide", item: g })}
@@ -2241,8 +2578,8 @@ function RoleMappingModal({ rota, onSave, onClose }) {
   );
 }
 
-function QuickLinksGrid({ quickLinks, isAdmin, onOpenTeaching, onOpenSwaps, swapBadge, onAdd, onEdit }) {
-  const used = 1 + quickLinks.length;
+function QuickLinksGrid({ quickLinks, isAdmin, onOpenTeaching, onOpenSwaps, swapBadge, onOpenAudits, auditBadge, onAdd, onEdit }) {
+  const used = 2 + quickLinks.length;
   const slotCount = Math.max(4, used);
   const slots = [...quickLinks, ...Array(Math.max(0, slotCount - used)).fill(null)];
   return (
@@ -2263,6 +2600,15 @@ function QuickLinksGrid({ quickLinks, isAdmin, onOpenTeaching, onOpenSwaps, swap
           <span className="text-[11px] font-bold leading-tight text-on-surface-variant">On-call swaps</span>
           {swapBadge > 0 && (
             <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-danger text-[10px] font-bold text-white">{swapBadge}</span>
+          )}
+        </button>
+        <button onClick={onOpenAudits}
+          className="relative flex aspect-square w-full flex-col items-center justify-center gap-1.5 rounded-lg p-2 text-center"
+          style={{ backgroundColor: NHS_TINT }}>
+          <ClipboardCheck size={22} style={{ color: NHS }} />
+          <span className="text-[11px] font-bold leading-tight text-on-surface-variant">Audits</span>
+          {auditBadge > 0 && (
+            <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-danger text-[10px] font-bold text-white">{auditBadge}</span>
           )}
         </button>
         {slots.map((q, i) => {
@@ -2360,17 +2706,50 @@ function EmergencyShortcutEditor({ current, onSave, onClose }) {
   );
 }
 
-function HomeTab({ me, notices, isAdmin, latestRota, quickLinks, emergencyShortcut, onAddNotice, onEditNotice, onDeleteNotice, onJump, onOpenTeaching, onOpenSwaps, swapBadge, onOpenMapping, onSaveQuickLink, onDeleteQuickLink, onSaveEmergencyShortcut }) {
+function KeyNumbersEditor({ rows, onSave, onClose }) {
+  const [list, setList] = useState((rows || []).map(r => [r[0], r[1]]));
+  const set = (i, j, v) => setList(l => l.map((row, k) => k === i ? (j === 0 ? [v, row[1]] : [row[0], v]) : row));
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 backdrop-blur-sm sm:items-center">
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-lg bg-surface-container p-5 sm:rounded-lg">
+        <div className="mb-1 flex items-center justify-between">
+          <div className="text-base font-bold text-on-surface">Key numbers</div>
+          <button onClick={onClose} className="rounded p-1 text-clinical-gray"><X size={20} /></button>
+        </div>
+        <p className="mb-3 text-sm text-on-surface-variant">The list everyone sees under Quick reference on Home — bleeps, extensions, mobiles.</p>
+        <div className="space-y-2">
+          {list.map((row, i) => (
+            <div key={i} className="flex items-center gap-1.5">
+              <input className={inputCls} placeholder="What it is (e.g. OMFS Bleep)" value={row[0]} onChange={e => set(i, 0, e.target.value)} />
+              <input className={inputCls + " max-w-[112px]"} placeholder="051" value={row[1]} onChange={e => set(i, 1, e.target.value)} />
+              <button onClick={() => setList(l => l.filter((_, k) => k !== i))} className="flex-none rounded p-2 text-clinical-gray"><Trash2 size={14} /></button>
+            </div>
+          ))}
+          <button onClick={() => setList(l => [...l, ["", ""]])}
+            className="flex w-full items-center justify-center gap-1.5 rounded border-2 border-dashed border-outline py-2.5 text-sm font-bold text-on-surface-variant">
+            <Plus size={15} /> Add a number
+          </button>
+          <button onClick={() => onSave(list)} className={btnPrimary} style={{ backgroundColor: NHS }}>Save the list</button>
+          <ConfirmBtn icon={RotateCcw} label="Back to the built-in list" confirmLabel="Restore the original?" onConfirm={() => onSave([])} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function HomeTab({ me, notices, isAdmin, latestRota, quickLinks, emergencyShortcut, onAddNotice, onEditNotice, onDeleteNotice, onJump, onOpenTeaching, onOpenSwaps, swapBadge, onOpenAudits, auditBadge, keyNumbers, onSaveKeyNumbers, onOpenMapping, onSaveQuickLink, onDeleteQuickLink, onSaveEmergencyShortcut }) {
   const [openQR, setOpenQR] = useState("numbers");
   const [linkEditor, setLinkEditor] = useState(null); // {item} or {item:null} for new
   const [shortcutEditorOpen, setShortcutEditorOpen] = useState(false);
+  const [numbersEditorOpen, setNumbersEditorOpen] = useState(false);
+  const numbers = keyNumbers && keyNumbers.length ? keyNumbers : KEY_NUMBERS;
   const hour = new Date().getHours();
   const greet = hour < 12 ? "Morning" : hour < 18 ? "Afternoon" : "Evening";
   const firstName = me.name.split(" ")[0];
   const sorted = [...notices].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.at - a.at);
 
   const qrCards = [
-    { id: "numbers", title: "Key numbers", body: <KV rows={KEY_NUMBERS} /> },
+    { id: "numbers", title: "Key numbers", body: <KV rows={numbers} />, edit: isAdmin ? () => setNumbersEditorOpen(true) : null },
     { id: "bleeps", title: "Bleep basics", body: (
       <ul className="space-y-1.5">{BLEEP_HOW.map((b, i) => (
         <li key={i} className="flex gap-2 text-sm leading-relaxed text-on-surface-variant">
@@ -2440,6 +2819,7 @@ function HomeTab({ me, notices, isAdmin, latestRota, quickLinks, emergencyShortc
       <QuickLinksGrid
         quickLinks={quickLinks} isAdmin={isAdmin} onOpenTeaching={onOpenTeaching}
         onOpenSwaps={onOpenSwaps} swapBadge={swapBadge}
+        onOpenAudits={onOpenAudits} auditBadge={auditBadge}
         onAdd={() => setLinkEditor({ item: null })} onEdit={(q) => setLinkEditor({ item: q })}
       />
 
@@ -2449,10 +2829,15 @@ function HomeTab({ me, notices, isAdmin, latestRota, quickLinks, emergencyShortc
         <div className="space-y-2">
           {qrCards.map(c => (
             <Card key={c.id} className="p-0">
-              <button onClick={() => setOpenQR(openQR === c.id ? null : c.id)} className="flex w-full items-center justify-between p-4">
-                <div className="text-sm font-bold text-on-surface">{c.title}</div>
-                <ChevronDown size={18} className={"text-clinical-gray transition-transform " + (openQR === c.id ? "rotate-180" : "")} />
-              </button>
+              <div className="flex items-center">
+                <button onClick={() => setOpenQR(openQR === c.id ? null : c.id)} className="flex flex-1 items-center justify-between p-4">
+                  <div className="text-sm font-bold text-on-surface">{c.title}</div>
+                  <ChevronDown size={18} className={"text-clinical-gray transition-transform " + (openQR === c.id ? "rotate-180" : "")} />
+                </button>
+                {c.edit && (
+                  <button onClick={c.edit} className="mr-3 flex-none rounded p-2 text-clinical-gray" title="Edit these"><Pencil size={13} /></button>
+                )}
+              </div>
               {openQR === c.id && <div className="border-t border-outline-variant p-4 pt-2">{c.body}</div>}
             </Card>
           ))}
@@ -2467,6 +2852,10 @@ function HomeTab({ me, notices, isAdmin, latestRota, quickLinks, emergencyShortc
       {shortcutEditorOpen && (
         <EmergencyShortcutEditor current={emergencyShortcut} onClose={() => setShortcutEditorOpen(false)}
           onSave={(data) => { onSaveEmergencyShortcut(data); setShortcutEditorOpen(false); }} />
+      )}
+      {numbersEditorOpen && (
+        <KeyNumbersEditor rows={numbers} onClose={() => setNumbersEditorOpen(false)}
+          onSave={(rows) => { onSaveKeyNumbers(rows); setNumbersEditorOpen(false); }} />
       )}
     </div>
   );
@@ -2877,38 +3266,61 @@ function HandbookTab({
 /* ================= Night SHO ================= */
 function NightsTab({
   sections, isAdmin, pageFiles,
-  onSaveSection, onRemoveSection, onSetSectionFiles,
+  onSaveSection, onResetSection, onRemoveSection, onSetSectionFiles,
   onUploadFile, onOpenFile, onAddPageDoc, onRemovePageDoc
 }) {
-  const ordered = [...sections].sort((a, b) => (a.order || 0) - (b.order || 0) || (a.at || 0) - (b.at || 0));
-  const list = ordered.map(s => ({
-    id: s.id, n: null, title: s.title || "Untitled",
-    textBody: s.textBody, blocks: textToBlocks(s.textBody || ""),
-    topicId: s.topicId || "general", topicIcon: s.topicIcon || "",
-    files: s.files || [], custom: true
-  }));
-  const topics = [];
-  ordered.forEach(s => {
-    const id = s.topicId || "general";
-    if (topics.some(t => t.id === id)) return;
-    topics.push({ id, label: s.topicLabel || "General", icon: s.topicIcon || "Moon" });
+  const editById = {};
+  sections.forEach(e => { if (NIGHT_BASE_IDS[e.id]) editById[e.id] = e; });
+
+  const merged = NIGHT_GUIDE.map(s => {
+    const e = editById[s.id];
+    if (!e) return s;
+    if (e.hidden) return null;
+    return {
+      ...s,
+      title: e.title || s.title,
+      textBody: e.textBody,
+      blocks: e.textBody != null ? textToBlocks(e.textBody) : s.blocks,
+      topicId: e.topicId || s.topicId,
+      files: e.files || [],
+      edited: e.textBody != null && e.textBody !== blocksToText(s.blocks)
+    };
+  }).filter(Boolean);
+
+  const customs = sections
+    .filter(e => !NIGHT_BASE_IDS[e.id])
+    .sort((a, b) => (a.order || 0) - (b.order || 0) || (a.at || 0) - (b.at || 0))
+    .map(e => ({
+      id: e.id, n: null, title: e.title || "Untitled",
+      textBody: e.textBody, blocks: textToBlocks(e.textBody || ""),
+      topicId: e.topicId || "general", topicIcon: e.topicIcon || "",
+      topicLabel: e.topicLabel || "", files: e.files || [], custom: true, edited: true
+    }));
+
+  const list = [...merged, ...customs];
+  const topics = [...NIGHT_TOPICS];
+  list.forEach(s => {
+    if (topics.some(t => t.id === s.topicId)) return;
+    topics.push({ id: s.topicId, label: s.topicLabel || s.title, icon: s.topicIcon || "Moon" });
   });
 
   return (
     <ReferencePage
-      title="Night SHO" subtitle="What the night team needs from OMFS — nothing more"
-      searchPlaceholder="Search the night guide (e.g. bleep, swelling, admit)…"
-      topics={topics} sections={list}
+      title="Night SHO" subtitle="Abscess & infection on the bleep — recognise, escalate, start treatment"
+      searchPlaceholder="Search the night guide (e.g. Ludwig, swelling, admit)…"
+      topics={topics.filter(t => list.some(s => s.topicId === t.id))} sections={list}
       pageFiles={pageFiles}
-      pageDocsLabel="Night SHO handbook"
-      pageDocsHint="Upload the Night SHO handbook PDF (up to 15 MB) or paste a link. Everyone can open it from here."
+      pageDocsLabel="Night SHO documents"
+      pageDocsHint="Upload the full PDF (up to 15 MB) or paste a link. Everyone can open it from here."
       isAdmin={isAdmin}
       emptyText={isAdmin
-        ? "Nothing here yet. Upload the Night SHO handbook above, then add sections — a tile appears for each topic you name."
+        ? "Nothing here yet. Add a section — a tile appears for each topic you name."
         : "Nothing here yet — the seniors are still putting this page together."}
-      onSaveSection={onSaveSection} onRemoveSection={onRemoveSection} onSetSectionFiles={onSetSectionFiles}
+      onSaveSection={onSaveSection} onResetSection={onResetSection}
+      onRemoveSection={onRemoveSection} onSetSectionFiles={onSetSectionFiles}
       onUploadFile={onUploadFile} onOpenFile={onOpenFile}
       onAddPageDoc={onAddPageDoc} onRemovePageDoc={onRemovePageDoc}
+      footer="From the OMFS Abscess & Infection quick handbook — check drugs and doses against current local guidance"
     />
   );
 }
@@ -2995,25 +3407,176 @@ function GuidesTab({ guides, isAdmin, onAdd, onEdit, onDelete }) {
 }
 
 /* ================= Noticeboard: team chat + the seniors' updates ================= */
-function BoardTab({ view, setView, chat, me, directory, onSend, onDelete, guides, isAdmin, onAddGuide, onEditGuide, onDeleteGuide }) {
+const DM_SEEN_KEY = "omfs.dmSeen";
+function readDmSeen() {
+  try { return JSON.parse(localStorage.getItem(DM_SEEN_KEY) || "{}"); } catch (e) { return {}; }
+}
+function writeDmSeen(map) {
+  try { localStorage.setItem(DM_SEEN_KEY, JSON.stringify(map)); } catch (e) {}
+}
+const initialsOf = (name) => String(name || "").trim().split(/\s+/).map(w => w[0] || "").slice(0, 2).join("").toUpperCase();
+
+function BoardTab({ view, setView, chat, me, directory, onSend, onDelete, dms, onSendDm, onDeleteDm, guides, isAdmin, onAddGuide, onEditGuide, onDeleteGuide }) {
+  const seen = readDmSeen();
+  const dmUnread = (dms || []).filter(m => m.toUn === me.username && (m.at || 0) > (seen[m.fromUn] || 0)).length;
   return (
     <div className="space-y-3">
       <div>
         <div className="text-headline-lg-mobile text-on-surface">Noticeboard</div>
-        <div className="text-xs text-clinical-gray">Team chat and the seniors' updates, in one place</div>
+        <div className="text-xs text-clinical-gray">Team chat, private messages and the seniors' updates</div>
       </div>
       <div className="flex rounded border border-outline-variant bg-surface-container p-1">
-        {[["chat", "Chat"], ["updates", "Updates"]].map(([v, l]) => (
+        {[["chat", "Team"], ["direct", "Direct"], ["updates", "Updates"]].map(([v, l]) => (
           <button key={v} onClick={() => setView(v)}
-            className={"flex-1 rounded py-2 text-label-status " + (view === v ? "text-white" : "text-clinical-gray")}
+            className={"relative flex-1 rounded py-2 text-label-status " + (view === v ? "text-white" : "text-clinical-gray")}
             style={view === v ? { backgroundColor: NHS } : {}}>
             {l}
+            {v === "direct" && view !== "direct" && dmUnread > 0 && (
+              <span className="absolute right-2 top-1.5 h-1.5 w-1.5 rounded-full bg-danger"></span>
+            )}
           </button>
         ))}
       </div>
       {view === "chat"
         ? <ChatTab chat={chat} me={me} directory={directory} onSend={onSend} onDelete={onDelete} />
-        : <GuidesTab guides={guides} isAdmin={isAdmin} onAdd={onAddGuide} onEdit={onEditGuide} onDelete={onDeleteGuide} />}
+        : view === "direct"
+          ? <DirectTab dms={dms || []} me={me} directory={directory} onSend={onSendDm} onDelete={onDeleteDm} />
+          : <GuidesTab guides={guides} isAdmin={isAdmin} onAdd={onAddGuide} onEdit={onEditGuide} onDelete={onDeleteGuide} />}
+    </div>
+  );
+}
+
+/* ================= Direct messages =================
+   One thread per colleague. A message is stored with both usernames in "members", and the
+   listener only ever asks for threads that include you — nobody else's device loads them. */
+function DirectTab({ dms, me, directory, onSend, onDelete }) {
+  const [withUn, setWithUn] = useState(null);
+  const [text, setText] = useState("");
+  const [q, setQ] = useState("");
+  const [seen, setSeen] = useState(readDmSeen);
+  const endRef = useRef(null);
+  const peers = directory.filter(d => d.username !== me.username);
+  const threadOf = (un) => dms.filter(m => m.fromUn === un || m.toUn === un);
+  const unreadOf = (un) => threadOf(un).filter(m => m.fromUn === un && (m.at || 0) > (seen[un] || 0)).length;
+
+  useEffect(() => {
+    if (!withUn) return;
+    const next = { ...readDmSeen(), [withUn]: Date.now() };
+    writeDmSeen(next); setSeen(next);
+    const t = setTimeout(() => scrollToEl(endRef.current), 80);
+    return () => clearTimeout(t);
+  }, [withUn, dms.length]);
+
+  const send = async () => {
+    const t = text.trim();
+    if (!t) return;
+    setText("");
+    await onSend(withUn, t);
+  };
+
+  if (withUn) {
+    const peer = peers.find(p => p.username === withUn) || { username: withUn, name: withUn };
+    const thread = threadOf(withUn);
+    const firstName = peer.name.split(" ")[0];
+    return (
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <button onClick={() => setWithUn(null)} className="-ml-1 flex-none rounded p-1 text-clinical-gray"><ChevronLeft size={22} /></button>
+          <div className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-nhs-tint font-mono text-label-caps text-on-nhs-tint">{initialsOf(peer.name)}</div>
+          <div className="min-w-0">
+            <div className="truncate text-sm font-bold text-on-surface">{peer.name}</div>
+            <div className="flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-clinical-gray">
+              <Lock size={10} /> Private — just you two
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          {thread.length === 0 && (
+            <Card className="text-center text-sm text-clinical-gray">No messages yet. Anything you send here is seen only by {firstName}.</Card>
+          )}
+          {thread.map(m => {
+            const mine = m.fromUn === me.username;
+            return (
+              <div key={m.id} className={"flex " + (mine ? "justify-end" : "justify-start")}>
+                <div className={"max-w-xs rounded-lg px-3 py-2 " + (mine ? "text-white" : "border border-outline-variant bg-surface-container")}
+                  style={mine ? { backgroundColor: NHS } : {}}>
+                  <div className={"whitespace-pre-wrap text-sm leading-relaxed " + (mine ? "" : "text-on-surface")}>{m.text}</div>
+                  <div className={"mt-0.5 flex items-center justify-end gap-2 text-xs " + (mine ? "text-primary-fixed" : "text-clinical-gray")}>
+                    {fmtWhen(m.at)}
+                    {mine && <button onClick={() => onDelete(m.id)} className="text-primary-fixed"><Trash2 size={12} /></button>}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+          <div ref={endRef}></div>
+        </div>
+
+        <div className="sticky bottom-16 flex gap-2">
+          <input
+            className="flex-1 rounded border border-outline bg-surface-container px-3 py-2.5 text-sm outline-none focus:border-nhs-blue focus:ring-1 focus:ring-nhs-blue"
+            placeholder={"Message " + firstName + "…"}
+            value={text} onChange={e => setText(e.target.value)}
+            onKeyDown={e => { if (e.key === "Enter") send(); }}
+          />
+          <button onClick={send} className="flex-none rounded p-3 text-white" style={{ backgroundColor: NHS }}><Send size={16} /></button>
+        </div>
+        <p className="text-center text-xs text-clinical-gray">Private to the two of you · no patient-identifiable details</p>
+      </div>
+    );
+  }
+
+  const needle = q.trim().toLowerCase();
+  const list = peers
+    .filter(p => !needle || p.name.toLowerCase().includes(needle) || p.username.includes(needle))
+    .map(p => {
+      const t = threadOf(p.username);
+      return { ...p, last: t.length ? t[t.length - 1] : null, unread: unreadOf(p.username) };
+    })
+    .sort((a, b) => (b.last ? b.last.at : 0) - (a.last ? a.last.at : 0) || a.name.localeCompare(b.name));
+
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-2 rounded border border-outline-variant bg-surface-container p-3 text-xs leading-relaxed text-on-surface-variant">
+        <Lock size={14} className="mt-0.5 flex-none text-nhs-blue" />
+        <span>A direct message goes to that person only — it never appears on the team chat. Still no patient-identifiable details.</span>
+      </div>
+
+      <div className="relative">
+        <Search size={16} className="absolute left-3 top-3 text-clinical-gray" />
+        <input
+          className="w-full rounded border border-outline bg-surface-container py-2.5 pl-9 pr-3 text-sm outline-none focus:border-nhs-blue focus:ring-1 focus:ring-nhs-blue"
+          placeholder="Find a colleague…" value={q} onChange={e => setQ(e.target.value)}
+        />
+      </div>
+
+      {list.length === 0 ? (
+        <Card className="text-sm text-clinical-gray">Nobody matched that.</Card>
+      ) : (
+        <div className="divide-y divide-outline-variant overflow-hidden rounded-lg border border-outline-variant bg-surface-container">
+          {list.map(p => (
+            <button key={p.username} onClick={() => setWithUn(p.username)} className="flex w-full items-center gap-3 p-3 text-left">
+              <div className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-nhs-tint font-mono text-label-caps text-on-nhs-tint">{initialsOf(p.name)}</div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="truncate text-sm font-bold text-on-surface">{p.name}</div>
+                  {p.last && <div className="flex-none text-[10px] text-clinical-gray">{fmtWhen(p.last.at)}</div>}
+                </div>
+                <div className="truncate text-xs text-clinical-gray">
+                  {p.last
+                    ? (p.last.fromUn === me.username ? "You: " : "") + p.last.text
+                    : "@" + p.username}
+                </div>
+              </div>
+              {p.unread > 0 && (
+                <span className="flex h-5 w-5 flex-none items-center justify-center rounded-full bg-danger text-[10px] font-bold text-white">{p.unread}</span>
+              )}
+              <MessageCircle size={14} className="flex-none text-clinical-gray" />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -3186,26 +3749,11 @@ function RotaTab({ rotas, isAdmin, onUpload, onDelete, onOpenMapping }) {
 
   const sections = rota && dayCol !== null ? buildDayView(rota, dayCol) : [];
 
-  const exportSchedule = () => {
-    if (!rota) return;
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rota.rows), "Rota");
-    XLSX.writeFile(wb, (rota.label || "rota").replace(/[^a-z0-9]+/gi, "-").toLowerCase() + ".xlsx");
-  };
-  const onCallSection = sections[0] && rota.roleMapping ? null : null; // on-call shown separately via OnCallBox pattern below
-
   return (
     <div className="space-y-3">
-      <div className="flex items-end justify-between gap-2">
-        <div>
-          <div className="text-headline-lg-mobile text-on-surface">Rota</div>
-          <div className="text-xs text-clinical-gray">Pick a day to see who's where</div>
-        </div>
-        {rota && (
-          <button onClick={exportSchedule} className="flex flex-none items-center gap-1.5 rounded border border-nhs-blue px-3 py-2 text-label-status text-nhs-blue">
-            <Download size={14} /> Export
-          </button>
-        )}
+      <div>
+        <div className="text-headline-lg-mobile text-on-surface">Rota</div>
+        <div className="text-xs text-clinical-gray">Pick a day to see who's where</div>
       </div>
 
       {isAdmin && (
@@ -3411,7 +3959,7 @@ function SwapShiftLine({ who, date, shift }) {
   );
 }
 
-function SwapCard({ swap, me, onPeerRespond, onAdminRespond, onCancel, onMarkRotaUpdated }) {
+function SwapCard({ swap, me, onPeerRespond, onAdminRespond, onCancel, onMarkRotaUpdated, onDelete }) {
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState("");
   const iAmPeer = swap.toUn === me.username;
@@ -3503,6 +4051,12 @@ function SwapCard({ swap, me, onPeerRespond, onAdminRespond, onCancel, onMarkRot
           <ConfirmBtn label="Withdraw request" confirmLabel="Withdraw it?" onConfirm={() => onCancel(swap)} />
         </div>
       )}
+
+      {me.isAdmin && onDelete && swap.status !== "pending_peer" && swap.status !== "pending_admin" && (
+        <div className="mt-2 flex justify-end">
+          <ConfirmBtn icon={Trash2} label="Delete from history" confirmLabel="Delete it?" onConfirm={() => onDelete(swap)} />
+        </div>
+      )}
     </Card>
   );
 }
@@ -3576,14 +4130,15 @@ function SwapForm({ me, directory, onCreate, onCancel }) {
   );
 }
 
-function SwapsTab({ swaps, me, directory, onBack, onCreate, onPeerRespond, onAdminRespond, onCancel, onMarkRotaUpdated }) {
+function SwapsTab({ swaps, me, directory, onBack, onCreate, onPeerRespond, onAdminRespond, onCancel, onMarkRotaUpdated, onDelete, onClearHistory }) {
   const [adding, setAdding] = useState(false);
   const [view, setView] = useState("mine");
 
   const needsMe = swaps.filter(s => swapNeedsMe(s, me));
   const mine = swaps.filter(s => (s.fromUn === me.username || s.toUn === me.username) && !swapNeedsMe(s, me));
   const approved = swaps.filter(s => s.status === "approved");
-  const cardProps = { me, onPeerRespond, onAdminRespond, onCancel, onMarkRotaUpdated };
+  const resolved = swaps.filter(s => s.status !== "pending_peer" && s.status !== "pending_admin");
+  const cardProps = { me, onPeerRespond, onAdminRespond, onCancel, onMarkRotaUpdated, onDelete };
 
   return (
     <div className="space-y-4">
@@ -3631,10 +4186,374 @@ function SwapsTab({ swaps, me, directory, onBack, onCreate, onPeerRespond, onAdm
       ) : (
         <div className="space-y-2">
           <div className="text-xs text-clinical-gray">Swaps become visible to everyone once an admin has approved them.</div>
+          {me.isAdmin && resolved.length > 0 && (
+            <div className="flex items-center justify-between gap-2 rounded border border-outline-variant bg-surface-container px-3 py-2">
+              <div className="text-xs text-clinical-gray">{resolved.length} finished request{resolved.length === 1 ? "" : "s"} in the history</div>
+              <ConfirmBtn icon={Trash2} label="Clear history" confirmLabel="Delete all of them?" onConfirm={onClearHistory} />
+            </div>
+          )}
           {approved.length === 0
             ? <Card className="text-sm text-clinical-gray">No approved swaps yet.</Card>
             : approved.map(s => <SwapCard key={s.id} swap={s} {...cardProps} />)}
         </div>
+      )}
+    </div>
+  );
+}
+
+/* ================= Audits =================
+   Any member can add a programme; it stays private to them until an admin approves it.
+   The two tiles at the top — meeting details and joining/agenda — are admin-maintained. */
+const AUDIT_STATUS = {
+  ongoing: { label: "On going", tone: "warn" },
+  submitted: { label: "Submitted for approval", tone: "flat" },
+  completed: { label: "Completed", tone: "ok" }
+};
+const AUDIT_STATUS_ORDER = ["ongoing", "submitted", "completed"];
+const meetingDate = (iso) => iso
+  ? new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })
+  : "";
+
+function AuditStatusTag({ status }) {
+  const s = AUDIT_STATUS[status] || AUDIT_STATUS.ongoing;
+  return (
+    <span className={"flex-none rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider " + SWAP_TONE[s.tone]}>
+      {s.label}
+    </span>
+  );
+}
+
+function MeetingEditor({ meta, onSave, onClose }) {
+  const [f, setF] = useState({
+    auditDate: meta.auditDate || "", auditTime: meta.auditTime || "", auditVenue: meta.auditVenue || "",
+    teamsLink: meta.teamsLink || ""
+  });
+  const set = (k, v) => setF(o => ({ ...o, [k]: v }));
+  const group = (label, dk, tk, vk) => (
+    <div className="rounded border border-outline-variant bg-surface p-3">
+      <div className="mb-2 font-mono text-label-caps uppercase text-clinical-gray">{label}</div>
+      <div className="space-y-2">
+        <input className={inputCls} type="date" value={f[dk]} onChange={e => set(dk, e.target.value)} />
+        <div className="flex gap-2">
+          <input className={inputCls + " max-w-[128px]"} type="time" value={f[tk]} onChange={e => set(tk, e.target.value)} />
+          <input className={inputCls} placeholder="Venue (e.g. Seminar room 2, RBH)" value={f[vk]} onChange={e => set(vk, e.target.value)} />
+        </div>
+      </div>
+    </div>
+  );
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 backdrop-blur-sm sm:items-center">
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-lg bg-surface-container p-5 sm:rounded-lg">
+        <div className="mb-1 flex items-center justify-between">
+          <div className="text-base font-bold text-on-surface">Meeting details</div>
+          <button onClick={onClose} className="rounded p-1 text-clinical-gray"><X size={20} /></button>
+        </div>
+        <p className="mb-3 text-sm text-on-surface-variant">Shown at the top of the Audits page for everyone.</p>
+        <div className="space-y-2.5">
+          {group("Next audit & M&M meeting", "auditDate", "auditTime", "auditVenue")}
+          <div>
+            <div className="mb-1 text-xs font-bold text-clinical-gray">Teams link</div>
+            <input className={inputCls} placeholder="https://teams.microsoft.com/…" value={f.teamsLink} onChange={e => set("teamsLink", e.target.value)} />
+          </div>
+          <button onClick={() => onSave(f)} className={btnPrimary} style={{ backgroundColor: NHS }}>Save details</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AuditForm({ initial, me, directory, onSave, onCancel }) {
+  const [title, setTitle] = useState(initial ? initial.title : "");
+  const [authors, setAuthors] = useState(initial && Array.isArray(initial.authors) && initial.authors.length ? initial.authors : [me.name]);
+  const [status, setStatus] = useState(initial ? initial.status : "ongoing");
+  const [notes, setNotes] = useState(initial ? (initial.notes || "") : "");
+  const [who, setWho] = useState("");
+  const addAuthor = (name) => {
+    const n = String(name || "").trim();
+    setWho("");
+    if (!n || authors.indexOf(n) !== -1) return;
+    setAuthors(a => [...a, n]);
+  };
+  const needle = who.trim().toLowerCase();
+  const suggestions = needle
+    ? directory.filter(d => d.name && authors.indexOf(d.name) === -1 && d.name.toLowerCase().includes(needle)).slice(0, 4)
+    : [];
+
+  return (
+    <Card>
+      <div className="mb-3 flex items-center justify-between">
+        <div className="text-sm font-bold text-on-surface">{initial ? "Edit the programme" : "Add an audit programme"}</div>
+        <button onClick={onCancel} className="rounded p-1 text-clinical-gray"><X size={18} /></button>
+      </div>
+      <div className="space-y-3">
+        <div>
+          <div className="mb-1 text-xs font-bold text-clinical-gray">Title</div>
+          <input className={inputCls} placeholder="e.g. Antibiotic prescribing in dental abscesses" value={title} onChange={e => setTitle(e.target.value)} />
+        </div>
+
+        <div>
+          <div className="mb-1 text-xs font-bold text-clinical-gray">Who's doing it</div>
+          {authors.length > 0 && (
+            <div className="mb-1.5 flex flex-wrap gap-1.5">
+              {authors.map((a, i) => (
+                <span key={i} className="flex items-center gap-1 rounded-full border border-nhs-blue bg-nhs-tint px-2 py-0.5 text-xs font-semibold text-on-nhs-tint">
+                  {a}
+                  <button onClick={() => setAuthors(l => l.filter((_, k) => k !== i))} className="text-clinical-gray"><X size={11} /></button>
+                </span>
+              ))}
+            </div>
+          )}
+          <div className="flex gap-1.5">
+            <input className={inputCls} placeholder="Add a name, then Enter" value={who}
+              onChange={e => setWho(e.target.value)}
+              onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addAuthor(who); } }} />
+            <button onClick={() => addAuthor(who)} className="flex-none rounded border border-nhs-blue px-3 text-sm font-bold text-nhs-blue">Add</button>
+          </div>
+          {suggestions.length > 0 && (
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {suggestions.map(s => (
+                <button key={s.username} onClick={() => addAuthor(s.name)}
+                  className="rounded-full border border-outline-variant bg-surface px-2.5 py-1 text-xs font-semibold text-on-surface-variant">
+                  {s.name}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div>
+          <div className="mb-1 text-xs font-bold text-clinical-gray">Status</div>
+          <div className="flex flex-wrap gap-1.5">
+            {AUDIT_STATUS_ORDER.map(s => (
+              <button key={s} onClick={() => setStatus(s)}
+                className={"rounded-full border px-2.5 py-1 text-[11px] font-bold " + (status === s ? "border-nhs-blue bg-nhs-tint text-on-nhs-tint" : "border-outline-variant bg-surface text-clinical-gray")}>
+                {AUDIT_STATUS[s].label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <div className="mb-1 text-xs font-bold text-clinical-gray">Notes (optional)</div>
+          <textarea className={inputCls + " min-h-[72px]"} placeholder="Supervisor, data collection dates, where it's up to…" value={notes} onChange={e => setNotes(e.target.value)} />
+        </div>
+
+        {!me.isAdmin && (
+          <div className="flex gap-2 rounded border border-warn-outline bg-warn-container p-2.5 text-xs leading-relaxed text-on-warn-container">
+            <AlertTriangle size={14} className="mt-0.5 flex-none" />
+            <span>An admin approves it before the rest of the department sees it.</span>
+          </div>
+        )}
+
+        <button disabled={!title.trim() || authors.length === 0}
+          onClick={() => onSave({ title: title.trim(), authors, status, notes: notes.trim() })}
+          className={btnPrimary} style={{ backgroundColor: NHS }}>
+          {initial ? "Save changes" : me.isAdmin ? "Add the programme" : "Send for approval"}
+        </button>
+      </div>
+    </Card>
+  );
+}
+
+function AuditCard({ audit, me, isAdmin, pending, onApprove, onDelete, onSetStatus, onEdit }) {
+  const canManage = isAdmin || audit.byUn === me.username;
+  const authors = Array.isArray(audit.authors) ? audit.authors : [];
+  return (
+    <Card className={pending ? "border-l-4 border-l-warn-outline" : ""}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 text-sm font-bold text-on-surface">{audit.title}</div>
+        <AuditStatusTag status={audit.status} />
+      </div>
+
+      {authors.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {authors.map((a, i) => (
+            <span key={i} className="flex items-center gap-1 rounded-full border border-outline-variant bg-surface px-2 py-0.5 text-xs text-on-surface-variant">
+              <UserCheck size={11} className="text-clinical-gray" /> {a}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {audit.notes && <div className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-on-surface-variant">{audit.notes}</div>}
+
+      <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 border-t border-outline-variant pt-2 font-mono text-[10px] uppercase tracking-wider text-clinical-gray">
+        <span>Added by {audit.by}</span>
+        <span>{new Date(audit.at).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</span>
+        {audit.approvedBy && !pending && <span>Approved by {audit.approvedBy}</span>}
+      </div>
+
+      {pending && isAdmin && (
+        <div className="mt-3 flex gap-2">
+          <button onClick={() => onApprove(audit, true)}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded py-2.5 text-sm font-bold text-white" style={{ backgroundColor: NHS }}>
+            <ShieldCheck size={15} /> Approve
+          </button>
+          <button onClick={() => onApprove(audit, false)}
+            className="flex-none rounded border border-danger-outline px-4 text-sm font-bold text-danger">Reject</button>
+        </div>
+      )}
+
+      {pending && !isAdmin && (
+        <div className="mt-3 flex gap-2 rounded border border-warn-outline bg-warn-container p-2.5 text-xs leading-relaxed text-on-warn-container">
+          <Clock size={13} className="mt-0.5 flex-none" />
+          <span>Only you can see this until an admin approves it.</span>
+        </div>
+      )}
+
+      {canManage && (
+        <div className="mt-3 space-y-2 border-t border-outline-variant pt-2.5">
+          <div className="flex flex-wrap gap-1.5">
+            {AUDIT_STATUS_ORDER.map(s => (
+              <button key={s} onClick={() => onSetStatus(audit, s)}
+                className={"rounded-full border px-2.5 py-1 text-[11px] font-bold " + (audit.status === s ? "border-nhs-blue bg-nhs-tint text-on-nhs-tint" : "border-outline-variant bg-surface text-clinical-gray")}>
+                {AUDIT_STATUS[s].label}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <button onClick={onEdit} className="flex items-center gap-1 text-xs font-bold" style={{ color: NHS }}><Pencil size={12} /> Edit</button>
+            <ConfirmBtn icon={Trash2} confirmLabel="Delete?" onConfirm={() => onDelete(audit)} />
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function AuditsTab({ audits, meta, me, directory, isAdmin, onBack, onCreate, onUpdate, onSetStatus, onApprove, onDelete, onSaveMeta, onUploadFile, onOpenFile }) {
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [meetingOpen, setMeetingOpen] = useState(false);
+  const [filter, setFilter] = useState("all");
+
+  const live = audits.filter(a => a.approved);
+  const waiting = audits.filter(a => !a.approved && (isAdmin || a.byUn === me.username));
+  const shown = filter === "all" ? live : live.filter(a => a.status === filter);
+  const agenda = meta.agenda || null;
+  const cardProps = { me, isAdmin, onApprove, onDelete, onSetStatus };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-2">
+        <button onClick={onBack} className="-ml-1 flex-none rounded p-1 text-clinical-gray"><ChevronLeft size={22} /></button>
+        <div>
+          <div className="text-headline-lg-mobile text-on-surface">Audits</div>
+          <div className="text-xs text-clinical-gray">Departmental audit programmes, meetings and agenda</div>
+        </div>
+      </div>
+
+      {/* meetings */}
+      <Card>
+        <div className="mb-2.5 flex items-start justify-between gap-2">
+          <div className="font-mono text-label-caps uppercase text-clinical-gray">Next audit & M&M meeting</div>
+          {isAdmin && (
+            <button onClick={() => setMeetingOpen(true)} className="flex-none rounded p-1 text-clinical-gray"><Pencil size={13} /></button>
+          )}
+        </div>
+        <div className="rounded border border-outline-variant bg-surface p-3">
+          {meta.auditDate ? (
+            <div>
+              <div className="text-sm font-bold text-on-surface">{meetingDate(meta.auditDate)}</div>
+              <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-on-surface-variant">
+                {meta.auditTime && <span className="flex items-center gap-1"><Clock size={11} className="text-clinical-gray" /> {meta.auditTime}</span>}
+                {meta.auditVenue && <span className="flex items-center gap-1"><MapPin size={11} className="text-clinical-gray" /> {meta.auditVenue}</span>}
+              </div>
+            </div>
+          ) : (
+            <div className="text-sm text-clinical-gray">{isAdmin ? "Not set — tap the pencil to add the date, time and venue" : "To be confirmed"}</div>
+          )}
+        </div>
+      </Card>
+
+      {/* joining + agenda */}
+      <Card>
+        <div className="mb-2.5 font-mono text-label-caps uppercase text-clinical-gray">Joining & agenda</div>
+        {meta.teamsLink ? (
+          <a href={meta.teamsLink} target="_blank" rel="noreferrer"
+            className="flex items-center justify-center gap-2 rounded py-2.5 text-sm font-bold text-white" style={{ backgroundColor: NHS }}>
+            <Video size={16} /> Join on Teams
+          </a>
+        ) : (
+          <div className="flex items-center gap-2 rounded border border-outline-variant bg-surface px-3 py-2.5 text-sm text-clinical-gray">
+            <Video size={15} className="flex-none text-outline" />
+            Teams link — {isAdmin ? "add it in the meeting details above" : "added by an admin when available"}
+          </div>
+        )}
+
+        <div className="mt-2">
+          {agenda ? (
+            <div className="flex items-center gap-2 rounded border border-outline-variant bg-surface px-3 py-2.5">
+              <FileText size={14} className="flex-none text-nhs-blue" />
+              {agenda.fileId
+                ? <button onClick={() => onOpenFile(agenda.fileId)} className="min-w-0 flex-1 truncate text-left text-sm font-semibold text-nhs-blue underline decoration-1 underline-offset-2">{agenda.label}</button>
+                : <a href={agenda.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-sm font-semibold text-nhs-blue underline decoration-1 underline-offset-2">{agenda.label}</a>}
+              {isAdmin && <button onClick={() => onSaveMeta({ agenda: null })} className="flex-none text-clinical-gray"><X size={14} /></button>}
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 rounded border border-outline-variant bg-surface px-3 py-2.5 text-sm text-clinical-gray">
+              <FileText size={14} className="flex-none text-outline" />
+              Meeting agenda — {isAdmin ? "upload the PDF when it's ready" : "uploaded by an admin when available"}
+            </div>
+          )}
+          {isAdmin && !agenda && (
+            <div className="mt-2"><FileAdder onUploadFile={onUploadFile} onAdd={(m) => onSaveMeta({ agenda: m })} /></div>
+          )}
+        </div>
+      </Card>
+
+      {/* programmes */}
+      {waiting.length > 0 && (
+        <div className="space-y-2">
+          <div className="font-mono text-label-caps uppercase text-clinical-gray">
+            {isAdmin ? "Waiting for approval (" + waiting.length + ")" : "Yours, waiting for approval"}
+          </div>
+          {waiting.map(a => (
+            <AuditCard key={a.id} audit={a} pending {...cardProps} onEdit={() => setEditing(a)} />
+          ))}
+        </div>
+      )}
+
+      {adding || editing ? (
+        <AuditForm
+          key={editing ? editing.id : "new"}
+          initial={editing} me={me} directory={directory || []}
+          onCancel={() => { setAdding(false); setEditing(null); }}
+          onSave={async (data) => {
+            if (editing) await onUpdate(editing, data); else await onCreate(data);
+            setAdding(false); setEditing(null);
+          }}
+        />
+      ) : (
+        <button onClick={() => setAdding(true)}
+          className="flex w-full items-center justify-center gap-1.5 rounded py-3 text-sm font-bold text-white" style={{ backgroundColor: NHS }}>
+          <Plus size={16} /> Add an audit programme
+        </button>
+      )}
+
+      <div>
+        <div className="mb-2 flex flex-wrap gap-1.5">
+          {[["all", "All"]].concat(AUDIT_STATUS_ORDER.map(s => [s, AUDIT_STATUS[s].label])).map(([v, l]) => (
+            <button key={v} onClick={() => setFilter(v)}
+              className={"rounded-full border px-2.5 py-1 text-[11px] font-bold " + (filter === v ? "border-nhs-blue bg-nhs-tint text-on-nhs-tint" : "border-outline-variant bg-surface-container text-clinical-gray")}>
+              {l}
+            </button>
+          ))}
+        </div>
+        <div className="space-y-2">
+          {shown.length === 0
+            ? <Card className="text-sm text-clinical-gray">
+                {live.length === 0
+                  ? "No audit programmes yet. Anyone can add one — an admin approves it before the department sees it."
+                  : "Nothing with that status."}
+              </Card>
+            : shown.map(a => <AuditCard key={a.id} audit={a} {...cardProps} onEdit={() => setEditing(a)} />)}
+        </div>
+      </div>
+
+      {meetingOpen && (
+        <MeetingEditor meta={meta} onClose={() => setMeetingOpen(false)}
+          onSave={(data) => { onSaveMeta(data); setMeetingOpen(false); }} />
       )}
     </div>
   );

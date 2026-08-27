@@ -69,8 +69,38 @@ behaviour, data and Firebase setup are unchanged. What moved:
   something new since you last looked.
 - **Home.** The on-call panel is now a hero card with a blue accent bar and a pulsing
   "On call now" pill.
-- **Rota.** Day sections carry a blue accent edge, and an Export button downloads the shown rota
-  as an .xlsx file.
+- **Rota.** Day sections carry a blue accent edge.
+
+## v2.5 — night guide, audits, private messages
+
+- **Night SHO page is populated.** The Abscess & Infection quick handbook is now built in as six
+  tiles — Ludwig's angina, Submandibular space, Dental abscess, Periorbital & orbital, a
+  one-minute on-call guide, and About this guide — with the source's own bullets, tables and
+  red/amber warning boxes. Admins can edit any section in plain text, hide one, or restore the
+  original (edits are stored per section in `nightsSections`, so the built-in text is never lost).
+  Admins can still add their own tiles and upload PDFs to the page.
+- **Audits.** A new Audits tile on Home opens a page with:
+  - a **meeting tile** — the next audit & M&M meeting with its date, time and venue, maintained by
+    admins (`meta/auditMeeting`);
+  - a **joining tile** — the Teams link when an admin adds it, plus the meeting agenda PDF
+    (uploaded, up to 15 MB, or a link);
+  - the **audit programmes** — title, everyone doing it, and a status of On going / Submitted for
+    approval / Completed. Any member can add a programme; it is visible only to them until an admin
+    approves it, and admins see a badge on the Home tile while anything is waiting. Whoever added a
+    programme (and any admin) can change its status, edit it or delete it.
+- **Private messages.** The Board now has three views: Team, Direct and Updates. Direct is a
+  WhatsApp-style list of colleagues, one thread each. A message is stored with both usernames and
+  the app only ever loads threads that include you, so nothing private appears in the team chat.
+  Unread counts sit next to each name and on the Direct tab. You can delete your own messages.
+  Note the database rules are still trust-based (any signed-in member of the app), so this is
+  private by design, not encrypted — keep patient-identifiable details out, as everywhere else.
+- **Key numbers are editable.** Admins get a pencil on the Key numbers card on Home — add, edit,
+  reorder-by-retyping or delete entries, or restore the built-in list. Saved in `meta/keyNumbers`
+  and live for everyone.
+- **Swap history can be cleared.** Admins get "Delete from history" on any finished swap request,
+  and a "Clear history" button in the Department view that removes all finished requests at once.
+  Pending requests are never deleted this way.
+- **Rota Export button removed.**
 
 ## v2.4 — on-call swap requests
 
