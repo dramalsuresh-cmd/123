@@ -72,6 +72,45 @@ behaviour, data and Firebase setup are unchanged. What moved:
 - **Rota.** Day sections carry a blue accent edge, and an Export button downloads the shown rota
   as an .xlsx file.
 
+## v2.4 — on-call swap requests
+
+An "On-call swaps" tile on Home (first in the quick links, with a red badge when something needs
+you). A swap passes two gates before anyone else sees it:
+
+1. **The requester** picks who to swap with, which shift they want covered and the date, and
+   optionally the shift they'll take in exchange — leave that off and it's a cover request rather
+   than a straight swap. A note can be added for the admin.
+2. **The other doctor** gets the request under "Needs you" and either agrees or declines.
+3. **An admin** then approves or declines. Approving publishes it to the whole department; the panel
+   reminds the admin that the rota sheet and the NHS system still need updating by hand, and there's
+   a "Mark the rota sheet as updated" button so the team can see it has been done.
+
+Everyone involved keeps the full history — requested, agreed, approved, declined or withdrawn —
+under "My swaps". The "Department" view shows approved swaps only. Requesters can withdraw a request
+while it is still pending. If browser alerts are on, a swap that needs your attention notifies you
+the same way chat does.
+
+## v2.3 — handbook tiles, admin editing, Night SHO page
+
+- **Handbook is tiles, not dropdowns.** The first screen is a grid of topics — Bleeps & handover,
+  Dental abscess, Trauma, Eyes & orbit, Children, Around the hospital, Clinics/theatres/ward rounds,
+  Admissions & discharges, Booking & requests, Cerner notes & lists, Contacts. Tap one and you get
+  that topic's sections in full, with a row of chips to jump between subheadings. Search still looks
+  across everything.
+- **Admins can edit the handbook.** Every section has Edit, which opens its text in a plain-text
+  editor (`## subheading`, `- bullet`, `1. step`, `Label :: value`, `! warning`, `!! critical`) —
+  no code needed. "Undo edits" puts a section back to the original text; Remove hides it. "Add a
+  section" creates a new one, and typing a tile name that doesn't exist yet (e.g. Oncology) creates
+  that tile.
+- **PDFs work properly now.** Files are stored in chunks, so a whole handbook PDF up to 15 MB
+  uploads without needing Firebase Storage. Attach documents to any section, to the handbook as a
+  whole, or to a teaching session's pre-reading. Links work too.
+- **Night SHO page replaces the Teaching tab in the bottom bar.** Same tiles-and-sections layout as
+  the handbook, entirely admin-managed and empty until you fill it — upload the Night SHO handbook
+  PDF and add sections, and a tile appears for each topic you name. Teaching hasn't gone: it opens
+  from the Teaching tile on Home.
+- **Bottom bar order** is now Home · Handbook · Nights · Board · Rota.
+
 ## v2.1 — rota recognition, teaching attendance, pre-reading
 
 - **Rota dates typed as text are now recognised.** The department sheet writes dates as

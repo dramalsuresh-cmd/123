@@ -4,7 +4,9 @@ import {
   LogOut, Search, ChevronDown, ChevronLeft, Plus, Trash2, Pencil, Pin, Send, Upload,
   Check, X, AlertTriangle, Siren, Loader2, Eye, EyeOff, RefreshCw, Users, Info,
   Link2, GraduationCap, ClipboardCheck, Video, Settings2, Stethoscope, Bell,
-  BellOff, Image as ImageIcon, Camera, Moon, Sun, Download, Paperclip, UserCheck, FileText
+  BellOff, Image as ImageIcon, Camera, Moon, Sun, Download, Paperclip, UserCheck, FileText,
+  ChevronRight, ArrowLeft, Phone, Syringe, Baby, Building2, ClipboardList, CalendarPlus,
+  Monitor, Mail, RotateCcw, Save, Repeat, ArrowRight
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import {
@@ -29,7 +31,7 @@ async function sha256(text) {
     return "x" + h.toString(16);
   }
 }
-const BUILD = "Clinical Pulse · v2.1";
+const BUILD = "Clinical Pulse · v2.4";
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 function fmtWhen(ts) {
   const d = new Date(ts); const now = new Date();
@@ -208,6 +210,38 @@ const KEY_EMAILS = [
   ["Ophthalmology (Bolton)", "bohtr.boltonacuteophthalmicreferrals@nhs.net"]
 ];
 const ROLES = ["DCT", "JCF", "StR / Registrar", "SAS / Staff grade", "Consultant", "Nurse / ACP", "Secretary / Admin", "Other"];
+/* ---------- on-call swaps ---------- */
+const SWAP_SHIFTS = [
+  "1st on-call — day (08:00–17:00)",
+  "1st on-call — evening (17:00–22:00)",
+  "1st on-call — day + evening",
+  "2nd on-call — day (08:00–17:00)",
+  "2nd on-call — night (17:00–08:00)",
+  "Weekend day",
+  "Night shift",
+  "Other (see note)"
+];
+const SWAP_STATUS = {
+  pending_peer: { label: "Waiting for colleague", tone: "warn" },
+  pending_admin: { label: "Waiting for admin", tone: "warn" },
+  approved: { label: "Approved", tone: "ok" },
+  declined_peer: { label: "Declined by colleague", tone: "bad" },
+  declined_admin: { label: "Not approved", tone: "bad" },
+  cancelled: { label: "Withdrawn", tone: "flat" }
+};
+const SWAP_TONE = {
+  warn: "border-warn-outline bg-warn-container text-on-warn-container",
+  ok: "border-nhs-blue bg-nhs-tint text-on-nhs-tint",
+  bad: "border-danger-outline bg-danger-container text-on-danger-container",
+  flat: "border-outline-variant bg-surface text-clinical-gray"
+};
+const swapDate = (iso) => iso
+  ? new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short" })
+  : "";
+const swapNeedsMe = (s, me) =>
+  (s.status === "pending_peer" && s.toUn === me.username) ||
+  (s.status === "pending_admin" && me.isAdmin);
+
 const GUIDE_CATS = ["Guideline", "SOP", "Protocol", "Reminder", "Teaching", "Other"];
 
 /* ================= handbook content (DCT Handbook 2026/27) ================= */
@@ -708,6 +742,99 @@ const ALL_SECTIONS = HANDBOOK.flatMap(part =>
   part.sections.map(s => ({ id: s.id, label: `${part.part} — ${s.n} ${s.title}` }))
 );
 
+/* Handbook sections grouped into the tiles you see first. Every base section belongs to exactly
+   one tile; admins can add their own tiles simply by typing a new group name on a new section. */
+const HANDBOOK_TOPICS = [
+  { id: "bleeps", label: "Bleeps & handover", icon: "Phone", ids: ["s14", "s13"] },
+  { id: "abscess", label: "Dental abscess", icon: "Syringe", ids: ["s21"] },
+  { id: "trauma", label: "Trauma", icon: "Siren", ids: ["s22", "s25"] },
+  { id: "eyes", label: "Eyes & orbit", icon: "Eye", ids: ["s23", "s24"] },
+  { id: "children", label: "Children", icon: "Baby", ids: ["s26"] },
+  { id: "hospital", label: "Around the hospital", icon: "Building2", ids: ["s11", "s18", "s112"] },
+  { id: "clinics", label: "Clinics, theatres & ward rounds", icon: "Stethoscope", ids: ["s12", "s19", "s113"] },
+  { id: "admissions", label: "Admissions & discharges", icon: "ClipboardList", ids: ["s17", "s16"] },
+  { id: "booking", label: "Booking & requests", icon: "CalendarPlus", ids: ["s110", "s111", "s36", "s39", "s310", "s311", "s312", "s313", "s37", "s38"] },
+  { id: "cerner", label: "Cerner notes & lists", icon: "Monitor", ids: ["s31", "s32", "s33", "s34", "s35", "s314", "s15"] },
+  { id: "contacts", label: "Contacts", icon: "Mail", ids: ["s41", "s42", "s43", "s44", "s45"] }
+];
+const TOPIC_OF = {};
+HANDBOOK_TOPICS.forEach(t => t.ids.forEach(id => { TOPIC_OF[id] = t.id; }));
+
+const TOPIC_ICONS = {
+  Phone, Syringe, Siren, Eye, Baby, Building2, Stethoscope, ClipboardList, CalendarPlus,
+  Monitor, Mail, BookOpen, Moon, FileText, Info, Users, Bell, Link2, AlertTriangle, Video
+};
+const TOPIC_ICON_NAMES = Object.keys(TOPIC_ICONS);
+function topicIcon(name) { return TOPIC_ICONS[name] || FileText; }
+const slug = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "general";
+
+/* The admin editor works in plain text, so anyone can maintain the handbook without knowing the
+   block format. These two functions convert between the two. */
+function textToBlocks(text) {
+  const lines = String(text || "").replace(/\r/g, "").split("\n");
+  const out = [];
+  let cur = null;
+  const flush = () => { if (cur) { out.push(cur); cur = null; } };
+  lines.forEach(raw => {
+    const line = raw.trim();
+    if (!line) { flush(); return; }
+    if (line.startsWith("## ")) { flush(); out.push({ t: "h", x: line.slice(3).trim() }); return; }
+    if (line.startsWith("!! ")) { flush(); out.push({ t: "red", x: line.slice(3).trim() }); return; }
+    if (line.startsWith("! ")) { flush(); out.push({ t: "warn", x: line.slice(2).trim() }); return; }
+    const ol = line.match(/^\d+[.)]\s+(.*)$/);
+    if (ol) {
+      if (!cur || cur.t !== "ol") { flush(); cur = { t: "ol", x: [] }; }
+      cur.x.push(ol[1].trim());
+      return;
+    }
+    if (/^[-*\u2022]\s+/.test(line)) {
+      if (!cur || cur.t !== "ul") { flush(); cur = { t: "ul", x: [] }; }
+      cur.x.push(line.replace(/^[-*\u2022]\s+/, ""));
+      return;
+    }
+    const sep = line.indexOf("::");
+    if (sep > 0) {
+      if (!cur || cur.t !== "kv") { flush(); cur = { t: "kv", x: [] }; }
+      cur.x.push([line.slice(0, sep).trim(), line.slice(sep + 2).trim()]);
+      return;
+    }
+    flush();
+    out.push({ t: "p", x: line });
+  });
+  flush();
+  return out;
+}
+function blocksToText(blocks) {
+  const parts = [];
+  (blocks || []).forEach(b => {
+    if (b.t === "h") parts.push("## " + b.x);
+    else if (b.t === "p") parts.push(b.x);
+    else if (b.t === "warn") parts.push("! " + b.x);
+    else if (b.t === "red") parts.push("!! " + b.x);
+    else if (b.t === "ul") parts.push(b.x.map(v => "- " + v).join("\n"));
+    else if (b.t === "ol") parts.push(b.x.map((v, i) => (i + 1) + ". " + v).join("\n"));
+    else if (b.t === "kv") parts.push(b.x.map(r => r[0] + " :: " + r[1]).join("\n"));
+  });
+  return parts.join("\n\n");
+}
+
+/* Scroll an element into view inside whichever ancestor is doing the scrolling. */
+function scrollToEl(el) {
+  if (!el) return;
+  let p = el.parentElement;
+  while (p && p !== document.body) {
+    const oy = getComputedStyle(p).overflowY;
+    if ((oy === "auto" || oy === "scroll") && p.scrollHeight > p.clientHeight + 4) break;
+    p = p.parentElement;
+  }
+  if (p && p !== document.body) {
+    const top = el.getBoundingClientRect().top - p.getBoundingClientRect().top + p.scrollTop - 8;
+    p.scrollTo({ top, behavior: "smooth" });
+  } else {
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 8, behavior: "smooth" });
+  }
+}
+
 /* ================= small shared components ================= */
 function Card({ children, className }) {
   return <div className={"rounded-lg border border-outline-variant bg-surface-container p-4 " + (className || "")}>{children}</div>;
@@ -847,6 +974,10 @@ export default function OMFSApp() {
     title: "Retrobulbar haemorrhage", subtitle: "Sight-threatening emergency — open the steps", sectionId: "s24"
   });
   const [directory, setDirectory] = useState([]);
+  const [handbookEdits, setHandbookEdits] = useState([]);
+  const [nightsSections, setNightsSections] = useState([]);
+  const [swaps, setSwaps] = useState([]);
+  const [pageDocs, setPageDocs] = useState({});
   const [teaching, setTeaching] = useState([]);
   const [notifPermission, setNotifPermission] = useState(
     typeof Notification !== "undefined" ? Notification.permission : "unsupported"
@@ -925,18 +1056,44 @@ export default function OMFSApp() {
       (snap) => { if (snap.exists()) setEmergencyShortcut(snap.data()); },
       (err) => console.error("emergencyShortcut listener:", err)
     );
+    // handbook edits, the Night SHO page and page-level documents are small and needed on more than
+    // one tab, so they ride along with the always-on listeners
+    const unsubH = onSnapshot(
+      collection(db, "handbookEdits"),
+      (snap) => setHandbookEdits(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
+      (err) => console.error("handbookEdits listener:", err)
+    );
+    const unsubSw = onSnapshot(
+      query(collection(db, "swaps"), orderBy("at", "desc"), limit(200)),
+      (snap) => setSwaps(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
+      (err) => console.error("swaps listener:", err)
+    );
+    const unsubNi = onSnapshot(
+      collection(db, "nightsSections"),
+      (snap) => setNightsSections(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
+      (err) => console.error("nightsSections listener:", err)
+    );
+    const unsubPD = onSnapshot(
+      collection(db, "pageDocs"),
+      (snap) => {
+        const map = {};
+        snap.docs.forEach(d => { map[d.id] = d.data().files || []; });
+        setPageDocs(map);
+      },
+      (err) => console.error("pageDocs listener:", err)
+    );
     // lightweight directory (name + username only, used for @mentions) — everyone can see who's in the team
     const unsubD = onSnapshot(
       collection(db, "users"),
       (snap) => setDirectory(snap.docs.map(d => ({ username: d.id, name: d.data().name }))),
       (err) => console.error("directory listener:", err)
     );
-    return () => { unsubN(); unsubG(); unsubQ(); unsubD(); unsubE(); };
+    return () => { unsubN(); unsubG(); unsubQ(); unsubD(); unsubE(); unsubH(); unsubNi(); unsubPD(); unsubSw(); };
   }, [phase]);
 
   /* ---------- chat listener (only while Chat tab is open) ---------- */
   useEffect(() => {
-    if (phase !== "in" || tab !== "chat") return;
+    if (phase !== "in" || (tab !== "chat" && tab !== "board")) return;
     const unsub = onSnapshot(
       query(collection(db, "chat"), orderBy("at", "desc"), limit(200)),
       (snap) => setChat(snap.docs.map(d => ({ id: d.id, ...d.data() })).reverse()),
@@ -1013,6 +1170,26 @@ export default function OMFSApp() {
       }
     }
   }, [chat, me, notifPermission, phase]);
+
+  /* ---------- swap alerts (same foreground-only notifications as chat) ---------- */
+  const lastSwapAlertId = useRef(null);
+  useEffect(() => {
+    if (phase !== "in" || !me) return;
+    const mine = swaps.filter(s => swapNeedsMe(s, me));
+    if (mine.length === 0) return;
+    const top = mine[0];
+    if (lastSwapAlertId.current === null) { lastSwapAlertId.current = top.id + top.status; return; }
+    if (lastSwapAlertId.current === top.id + top.status) return;
+    lastSwapAlertId.current = top.id + top.status;
+    if (notifPermission === "granted" && document.visibilityState !== "visible") {
+      try {
+        new Notification(
+          top.status === "pending_peer" ? top.fromName + " wants to swap an on-call" : "On-call swap needs approval",
+          { body: top.mineShift + " · " + swapDate(top.mineDate) }
+        );
+      } catch (e) {}
+    }
+  }, [swaps, me, notifPermission, phase]);
 
   /* ---------- auth actions ---------- */
   const doSetup = async ({ name, role, username, password }) => {
@@ -1248,6 +1425,214 @@ export default function OMFSApp() {
     catch (e) { console.error(e); toast("Couldn't save that"); }
   };
 
+  /* ---------- on-call swaps ----------
+     A swap moves through two gates: the colleague agrees, then an admin approves. Only approved
+     swaps are visible department-wide; everyone involved keeps the full history either way. */
+  const createSwap = async (data) => {
+    const peer = directory.find(d => d.username === data.toUn);
+    try {
+      await addDoc(collection(db, "swaps"), {
+        fromUn: me.username, fromName: me.name, fromRole: me.role,
+        toUn: data.toUn, toName: peer ? peer.name : data.toUn,
+        mineDate: data.mineDate, mineShift: data.mineShift,
+        theirsDate: data.theirsDate || "", theirsShift: data.theirsShift || "",
+        note: data.note || "",
+        status: "pending_peer", at: Date.now(), rotaUpdated: false
+      });
+      toast((peer ? peer.name : "They") + " will be asked to agree first");
+    } catch (e) { console.error(e); toast("Couldn't send that request"); }
+  };
+  const peerRespondSwap = async (swap, agreed) => {
+    try {
+      await updateDoc(doc(db, "swaps", swap.id), {
+        status: agreed ? "pending_admin" : "declined_peer",
+        peerAt: Date.now(), peerBy: me.name
+      });
+      toast(agreed ? "Agreed — an admin will approve it next" : "Declined");
+    } catch (e) { console.error(e); toast("Couldn't save that"); }
+  };
+  const adminRespondSwap = async (swap, approved, reason) => {
+    try {
+      await updateDoc(doc(db, "swaps", swap.id), {
+        status: approved ? "approved" : "declined_admin",
+        adminAt: Date.now(), adminName: me.name,
+        declineReason: approved ? "" : (reason || "")
+      });
+      toast(approved
+        ? "Approved — remember to update the rota sheet and the NHS system"
+        : "Marked as not approved");
+    } catch (e) { console.error(e); toast("Couldn't save that"); }
+  };
+  const cancelSwap = async (swap) => {
+    try { await updateDoc(doc(db, "swaps", swap.id), { status: "cancelled", cancelledAt: Date.now() }); toast("Withdrawn"); }
+    catch (e) { console.error(e); toast("Couldn't withdraw that"); }
+  };
+  const markSwapRotaUpdated = async (swap) => {
+    try { await updateDoc(doc(db, "swaps", swap.id), { rotaUpdated: true, rotaUpdatedAt: Date.now(), rotaUpdatedBy: me.name }); }
+    catch (e) { console.error(e); toast("Couldn't save that"); }
+  };
+
+  /* ---------- documents (PDFs and the like) ----------
+     Firestore caps a document at 1 MB, so a file is stored as one parent doc plus base64 chunks in
+     a subcollection. That keeps whole handbook PDFs working without enabling Firebase Storage. */
+  const DOC_CHUNK = 600000;
+  const DOC_MAX = 15 * 1024 * 1024;
+  const uploadDocFile = async (file, onProgress) => {
+    if (file.size > DOC_MAX) { toast("That file is over 15 MB — compress it, or add it as a link"); return null; }
+    try {
+      const dataUrl = await new Promise((res, rej) => {
+        const fr = new FileReader();
+        fr.onload = () => res(fr.result);
+        fr.onerror = () => rej(new Error("read failed"));
+        fr.readAsDataURL(file);
+      });
+      const chunks = [];
+      for (let i = 0; i < dataUrl.length; i += DOC_CHUNK) chunks.push(dataUrl.slice(i, i + DOC_CHUNK));
+      const parent = await addDoc(collection(db, "docFiles"), {
+        name: file.name, type: file.type || "application/octet-stream",
+        size: file.size, chunks: chunks.length, by: me.name, at: Date.now()
+      });
+      for (let i = 0; i < chunks.length; i++) {
+        await setDoc(doc(db, "docFiles", parent.id, "chunks", String(i)), { d: chunks[i] });
+        if (onProgress) onProgress(Math.round(((i + 1) / chunks.length) * 100));
+      }
+      return { label: file.name, fileId: parent.id, size: file.size, type: file.type || "" };
+    } catch (e) {
+      console.error(e);
+      toast("Couldn't upload that file");
+      return null;
+    }
+  };
+  const openDocFile = async (fileId) => {
+    try {
+      const head = await getDoc(doc(db, "docFiles", fileId));
+      if (!head.exists()) { toast("That file is no longer here"); return; }
+      const d = head.data();
+      let dataUrl = d.data || "";
+      if (!dataUrl) {
+        const snap = await getDocs(collection(db, "docFiles", fileId, "chunks"));
+        dataUrl = snap.docs
+          .slice()
+          .sort((x, y) => Number(x.id) - Number(y.id))
+          .map(c => c.data().d)
+          .join("");
+      }
+      if (!dataUrl) { toast("That file didn't finish uploading"); return; }
+      const blob = await (await fetch(dataUrl)).blob();
+      const url = URL.createObjectURL(new Blob([blob], { type: d.type || "application/octet-stream" }));
+      const win = window.open(url, "_blank");
+      if (!win) {
+        const el = document.createElement("a");
+        el.href = url; el.download = d.name || "document";
+        document.body.appendChild(el); el.click(); el.remove();
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e) { console.error(e); toast("Couldn't open that file"); }
+  };
+  const deleteDocFile = async (fileId) => {
+    try {
+      const snap = await getDocs(collection(db, "docFiles", fileId, "chunks"));
+      await Promise.all(snap.docs.map(c => deleteDoc(c.ref)));
+      await deleteDoc(doc(db, "docFiles", fileId));
+    } catch (e) { console.error(e); }
+  };
+
+  /* page-level documents (e.g. the whole handbook as a PDF) */
+  const addPageDoc = async (page, material) => {
+    const files = [...(pageDocs[page] || []), material];
+    try { await setDoc(doc(db, "pageDocs", page), { files, at: Date.now(), by: me.name }); toast("Document added"); }
+    catch (e) { console.error(e); toast("Couldn't save that"); }
+  };
+  const removePageDoc = async (page, index) => {
+    const list = pageDocs[page] || [];
+    const gone = list[index];
+    try {
+      await setDoc(doc(db, "pageDocs", page), { files: list.filter((_, i) => i !== index), at: Date.now(), by: me.name });
+      if (gone && gone.fileId) deleteDocFile(gone.fileId);
+    } catch (e) { console.error(e); toast("Couldn't remove that"); }
+  };
+
+  /* ---------- handbook edits ---------- */
+  const saveHandbookSection = async (section, data) => {
+    try {
+      if (section && !section.custom) {
+        await setDoc(doc(db, "handbookEdits", section.id), {
+          title: data.title, textBody: data.textBody,
+          topicId: data.topicId || section.topicId, topicLabel: data.topicLabel || "",
+          topicIcon: data.topicIcon || "", files: section.files || [],
+          custom: false, hidden: false, by: me.name, at: Date.now()
+        });
+      } else if (section && section.custom) {
+        await updateDoc(doc(db, "handbookEdits", section.id), {
+          title: data.title, textBody: data.textBody,
+          topicId: data.topicId, topicLabel: data.topicLabel || "",
+          topicIcon: data.topicIcon || "", by: me.name, at: Date.now()
+        });
+      } else {
+        await addDoc(collection(db, "handbookEdits"), {
+          title: data.title, textBody: data.textBody,
+          topicId: data.topicId, topicLabel: data.topicLabel || "",
+          topicIcon: data.topicIcon || "", files: [],
+          custom: true, hidden: false, by: me.name, at: Date.now()
+        });
+      }
+      toast("Saved");
+    } catch (e) { console.error(e); toast("Couldn't save that"); }
+  };
+  const resetHandbookSection = async (id) => {
+    try { await deleteDoc(doc(db, "handbookEdits", id)); toast("Back to the original text"); }
+    catch (e) { console.error(e); toast("Couldn't undo that"); }
+  };
+  const hideHandbookSection = async (section) => {
+    try {
+      if (section.custom) await deleteDoc(doc(db, "handbookEdits", section.id));
+      else await setDoc(doc(db, "handbookEdits", section.id), {
+        title: section.title, textBody: blocksToText(section.blocks), topicId: section.topicId,
+        files: section.files || [], custom: false, hidden: true, by: me.name, at: Date.now()
+      });
+      toast("Removed");
+    } catch (e) { console.error(e); toast("Couldn't remove that"); }
+  };
+  const setHandbookFiles = async (section, files) => {
+    try {
+      await setDoc(doc(db, "handbookEdits", section.id), {
+        title: section.title,
+        textBody: section.textBody != null ? section.textBody : blocksToText(section.blocks),
+        topicId: section.topicId, topicLabel: section.topicLabel || "", topicIcon: section.topicIcon || "",
+        files, custom: !!section.custom, hidden: false, by: me.name, at: Date.now()
+      }, { merge: true });
+    } catch (e) { console.error(e); toast("Couldn't save that"); }
+  };
+
+  /* ---------- Night SHO page ---------- */
+  const saveNightsSection = async (section, data) => {
+    try {
+      if (section) {
+        await updateDoc(doc(db, "nightsSections", section.id), {
+          title: data.title, textBody: data.textBody,
+          topicId: data.topicId, topicLabel: data.topicLabel || "",
+          topicIcon: data.topicIcon || "", by: me.name, at: Date.now()
+        });
+      } else {
+        await addDoc(collection(db, "nightsSections"), {
+          title: data.title, textBody: data.textBody,
+          topicId: data.topicId, topicLabel: data.topicLabel || "",
+          topicIcon: data.topicIcon || "", files: [],
+          order: nightsSections.length, by: me.name, at: Date.now()
+        });
+      }
+      toast("Saved");
+    } catch (e) { console.error(e); toast("Couldn't save that"); }
+  };
+  const deleteNightsSection = async (section) => {
+    try { await deleteDoc(doc(db, "nightsSections", section.id)); toast("Removed"); }
+    catch (e) { console.error(e); toast("Couldn't remove that"); }
+  };
+  const setNightsFiles = async (section, files) => {
+    try { await updateDoc(doc(db, "nightsSections", section.id), { files }); }
+    catch (e) { console.error(e); toast("Couldn't save that"); }
+  };
+
   /* ---------- teaching ---------- */
   const uploadTeaching = async (file) => {
     try {
@@ -1310,35 +1695,11 @@ export default function OMFSApp() {
     try { await updateDoc(doc(db, "teaching", session.id), { materials: list }); }
     catch (e) { console.error(e); toast("Couldn't remove that"); }
   };
-  const uploadTeachingFile = async (session, file) => {
-    if (file.size > 700000) { toast("That file is over ~700 KB — add it as a link instead"); return; }
-    try {
-      const dataUrl = await new Promise((res, rej) => {
-        const fr = new FileReader();
-        fr.onload = () => res(fr.result);
-        fr.onerror = () => rej(new Error("read failed"));
-        fr.readAsDataURL(file);
-      });
-      const ref = await addDoc(collection(db, "teachingFiles"), {
-        name: file.name, type: file.type || "application/octet-stream",
-        data: dataUrl, by: me.name, at: Date.now()
-      });
-      await addTeachingMaterial(session, { label: file.name, fileId: ref.id, size: file.size }, true);
-      toast("Pre-reading uploaded");
-    } catch (e) { console.error(e); toast("Couldn't upload that file"); }
-  };
-  const openTeachingFile = async (fileId) => {
-    try {
-      const snap = await getDoc(doc(db, "teachingFiles", fileId));
-      if (!snap.exists()) { toast("That file is no longer here"); return; }
-      const d = snap.data();
-      const blob = await (await fetch(d.data)).blob();
-      const url = URL.createObjectURL(new Blob([blob], { type: d.type || "application/octet-stream" }));
-      const el = document.createElement("a");
-      el.href = url; el.download = d.name || "pre-reading";
-      document.body.appendChild(el); el.click(); el.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 20000);
-    } catch (e) { console.error(e); toast("Couldn't open that file"); }
+  const uploadTeachingFile = async (session, file, onProgress) => {
+    const material = await uploadDocFile(file, onProgress);
+    if (!material) return;
+    await addTeachingMaterial(session, material, true);
+    toast("Pre-reading uploaded");
   };
   const deleteTeaching = async (id) => {
     try { await deleteDoc(doc(db, "teaching", id)); toast("Session removed"); }
@@ -1431,10 +1792,10 @@ export default function OMFSApp() {
   const boardUnread = latestBoardAt > boardSeen;
   const tabs = [
     { id: "home", icon: Home, label: "Home" },
-    { id: "rota", icon: CalendarDays, label: "Rota" },
     { id: "handbook", icon: BookOpen, label: "Handbook" },
-    { id: "teaching", icon: GraduationCap, label: "Teaching" },
-    { id: "board", icon: MessagesSquare, label: "Board", dot: boardUnread }
+    { id: "nights", icon: Moon, label: "Nights" },
+    { id: "board", icon: MessagesSquare, label: "Board", dot: boardUnread },
+    { id: "rota", icon: CalendarDays, label: "Rota" }
   ];
 
   return (
@@ -1484,12 +1845,43 @@ export default function OMFSApp() {
                   onDeleteNotice={deleteNotice}
                   onJump={(id) => { setJumpTo(id); setTab("handbook"); }}
                   onOpenTeaching={() => openTab("teaching")}
+                  onOpenSwaps={() => openTab("swaps")}
+                  swapBadge={swaps.filter(s => swapNeedsMe(s, me)).length}
                   onOpenMapping={(rota) => setMappingRota(rota)}
                   onSaveQuickLink={saveQuickLink} onDeleteQuickLink={deleteQuickLink}
                   onSaveEmergencyShortcut={saveEmergencyShortcut}
                 />
               )}
-              {tab === "handbook" && <HandbookTab jumpTo={jumpTo} clearJump={() => setJumpTo(null)} />}
+              {tab === "handbook" && (
+                <HandbookTab
+                  jumpTo={jumpTo} clearJump={() => setJumpTo(null)}
+                  edits={handbookEdits} isAdmin={me.isAdmin}
+                  pageFiles={pageDocs.handbook || []}
+                  onSaveSection={saveHandbookSection} onResetSection={resetHandbookSection}
+                  onRemoveSection={hideHandbookSection} onSetSectionFiles={setHandbookFiles}
+                  onUploadFile={uploadDocFile} onOpenFile={openDocFile}
+                  onAddPageDoc={(m) => addPageDoc("handbook", m)} onRemovePageDoc={(i) => removePageDoc("handbook", i)}
+                />
+              )}
+              {tab === "swaps" && (
+                <SwapsTab
+                  swaps={swaps} me={me} directory={directory}
+                  onBack={() => openTab("home")}
+                  onCreate={createSwap} onPeerRespond={peerRespondSwap}
+                  onAdminRespond={adminRespondSwap} onCancel={cancelSwap}
+                  onMarkRotaUpdated={markSwapRotaUpdated}
+                />
+              )}
+              {tab === "nights" && (
+                <NightsTab
+                  sections={nightsSections} isAdmin={me.isAdmin}
+                  pageFiles={pageDocs.nights || []}
+                  onSaveSection={saveNightsSection} onRemoveSection={deleteNightsSection}
+                  onSetSectionFiles={setNightsFiles}
+                  onUploadFile={uploadDocFile} onOpenFile={openDocFile}
+                  onAddPageDoc={(m) => addPageDoc("nights", m)} onRemovePageDoc={(i) => removePageDoc("nights", i)}
+                />
+              )}
               {tab === "board" && (
                 <BoardTab
                   view={boardView} setView={setBoardView}
@@ -1506,7 +1898,8 @@ export default function OMFSApp() {
                   onUpload={uploadTeaching} onSaveLink={saveTeachingLink} onDelete={deleteTeaching}
                   onToggleAttendance={toggleAttendance}
                   onAddMaterial={addTeachingMaterial} onRemoveMaterial={removeTeachingMaterial}
-                  onUploadFile={uploadTeachingFile} onOpenFile={openTeachingFile}
+                  onUploadFile={uploadTeachingFile} onOpenFile={openDocFile}
+                  onBack={() => openTab("home")}
                 />
               )}
               {tab === "rota" && (
@@ -1848,9 +2241,10 @@ function RoleMappingModal({ rota, onSave, onClose }) {
   );
 }
 
-function QuickLinksGrid({ quickLinks, isAdmin, onOpenTeaching, onAdd, onEdit }) {
-  const slotCount = Math.max(4, quickLinks.length);
-  const slots = [...quickLinks, ...Array(slotCount - quickLinks.length).fill(null)].slice(0, Math.max(4, quickLinks.length));
+function QuickLinksGrid({ quickLinks, isAdmin, onOpenTeaching, onOpenSwaps, swapBadge, onAdd, onEdit }) {
+  const used = 1 + quickLinks.length;
+  const slotCount = Math.max(4, used);
+  const slots = [...quickLinks, ...Array(Math.max(0, slotCount - used)).fill(null)];
   return (
     <div>
       <div className="mb-2 flex items-center justify-between">
@@ -1862,6 +2256,15 @@ function QuickLinksGrid({ quickLinks, isAdmin, onOpenTeaching, onAdd, onEdit }) 
         )}
       </div>
       <div className="grid grid-cols-4 gap-2">
+        <button onClick={onOpenSwaps}
+          className="relative flex aspect-square w-full flex-col items-center justify-center gap-1.5 rounded-lg p-2 text-center"
+          style={{ backgroundColor: NHS_TINT }}>
+          <Repeat size={22} style={{ color: NHS }} />
+          <span className="text-[11px] font-bold leading-tight text-on-surface-variant">On-call swaps</span>
+          {swapBadge > 0 && (
+            <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-danger text-[10px] font-bold text-white">{swapBadge}</span>
+          )}
+        </button>
         {slots.map((q, i) => {
           if (!q) return (
             <div key={"empty" + i} className={"flex aspect-square flex-col items-center justify-center rounded-lg border-2 border-dashed border-outline-variant " + (isAdmin ? "" : "opacity-0")}>
@@ -1957,7 +2360,7 @@ function EmergencyShortcutEditor({ current, onSave, onClose }) {
   );
 }
 
-function HomeTab({ me, notices, isAdmin, latestRota, quickLinks, emergencyShortcut, onAddNotice, onEditNotice, onDeleteNotice, onJump, onOpenTeaching, onOpenMapping, onSaveQuickLink, onDeleteQuickLink, onSaveEmergencyShortcut }) {
+function HomeTab({ me, notices, isAdmin, latestRota, quickLinks, emergencyShortcut, onAddNotice, onEditNotice, onDeleteNotice, onJump, onOpenTeaching, onOpenSwaps, swapBadge, onOpenMapping, onSaveQuickLink, onDeleteQuickLink, onSaveEmergencyShortcut }) {
   const [openQR, setOpenQR] = useState("numbers");
   const [linkEditor, setLinkEditor] = useState(null); // {item} or {item:null} for new
   const [shortcutEditorOpen, setShortcutEditorOpen] = useState(false);
@@ -2036,6 +2439,7 @@ function HomeTab({ me, notices, isAdmin, latestRota, quickLinks, emergencyShortc
 
       <QuickLinksGrid
         quickLinks={quickLinks} isAdmin={isAdmin} onOpenTeaching={onOpenTeaching}
+        onOpenSwaps={onOpenSwaps} swapBadge={swapBadge}
         onAdd={() => setLinkEditor({ item: null })} onEdit={(q) => setLinkEditor({ item: q })}
       />
 
@@ -2068,76 +2472,444 @@ function HomeTab({ me, notices, isAdmin, latestRota, quickLinks, emergencyShortc
   );
 }
 
-/* ================= Handbook ================= */
-function HandbookTab({ jumpTo, clearJump }) {
+/* ================= reference pages (Handbook, Night SHO) =================
+   Both pages work the same way: tiles first, then the sections inside that tile, with admin
+   editing in plain text. The shared parts live here so the two pages can't drift apart. */
+
+function FileAdder({ onUploadFile, onAdd, compact }) {
+  const [open, setOpen] = useState(false);
+  const [label, setLabel] = useState("");
+  const [url, setUrl] = useState("");
+  const [pct, setPct] = useState(null);
+  const fileRef = useRef(null);
+  const onFile = async (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    setPct(0);
+    const material = await onUploadFile(f, setPct);
+    setPct(null);
+    if (material) await onAdd(material);
+  };
+  const btn = "flex items-center gap-1 rounded border px-2 py-1 text-[11px] font-bold";
+  return (
+    <div className={compact ? "" : "w-full"}>
+      <div className="flex items-center gap-1.5">
+        <input ref={fileRef} type="file" onChange={onFile} className="hidden" />
+        <button onClick={() => fileRef.current && fileRef.current.click()} disabled={pct !== null}
+          className={btn + " border-outline text-on-surface-variant disabled:opacity-60"}>
+          {pct !== null ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
+          {pct !== null ? "Uploading " + pct + "%" : "PDF / file"}
+        </button>
+        <button onClick={() => setOpen(o => !o)} className={btn + " border-nhs-blue text-nhs-blue"}>
+          <Link2 size={12} /> Link
+        </button>
+      </div>
+      {open && (
+        <div className="mt-2 flex flex-col gap-1.5">
+          <input className={inputCls} placeholder="What it is (e.g. Night SHO handbook)" value={label} onChange={e => setLabel(e.target.value)} />
+          <div className="flex gap-1.5">
+            <input className={inputCls} placeholder="https://…" value={url} onChange={e => setUrl(e.target.value)} />
+            <button
+              onClick={async () => {
+                if (!url.trim()) return;
+                await onAdd({ label: label.trim() || url.trim(), url: url.trim() });
+                setLabel(""); setUrl(""); setOpen(false);
+              }}
+              className="flex-none rounded px-3 text-sm font-bold text-white" style={{ backgroundColor: NHS }}>Add</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SectionForm({ initial, topics, onSave, onCancel }) {
+  const [title, setTitle] = useState(initial.title || "");
+  const [body, setBody] = useState(initial.textBody || "");
+  const [topic, setTopic] = useState(initial.topicLabel || "");
+  const [icon, setIcon] = useState(initial.topicIcon || "FileText");
+  const [help, setHelp] = useState(false);
+  const known = topics.find(t => t.label.toLowerCase() === topic.trim().toLowerCase());
+  const isNewTopic = topic.trim() && !known;
+
+  return (
+    <Card className="border-l-4 border-l-nhs-blue">
+      <div className="mb-2 font-mono text-label-caps uppercase text-clinical-gray">
+        {initial.id ? "Edit section" : "New section"}
+      </div>
+      <div className="flex flex-col gap-2">
+        <input className={inputCls} placeholder="Section heading" value={title} onChange={e => setTitle(e.target.value)} />
+        <div>
+          <input className={inputCls} list="ref-topics" placeholder="Which tile it belongs to (e.g. Oncology)"
+            value={topic} onChange={e => setTopic(e.target.value)} />
+          <datalist id="ref-topics">
+            {topics.map(t => <option key={t.id} value={t.label} />)}
+          </datalist>
+          {isNewTopic && (
+            <div className="mt-1.5 flex items-center gap-2">
+              <span className="text-xs text-clinical-gray">New tile — icon:</span>
+              <select className="rounded border border-outline bg-surface-container px-2 py-1 text-xs" value={icon} onChange={e => setIcon(e.target.value)}>
+                {TOPIC_ICON_NAMES.map(n => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </div>
+          )}
+        </div>
+        <textarea
+          className={inputCls + " min-h-[220px] font-mono text-xs leading-relaxed"}
+          placeholder={"Type the information here.\n\n## A subheading\n- a bullet\n1. a numbered step\nBleep :: 051\n! amber warning\n!! red critical box"}
+          value={body} onChange={e => setBody(e.target.value)}
+        />
+        <button onClick={() => setHelp(h => !h)} className="self-start text-xs font-bold text-nhs-blue">
+          {help ? "Hide formatting" : "How to format"}
+        </button>
+        {help && (
+          <div className="rounded border border-outline-variant bg-surface p-3 text-xs leading-relaxed text-on-surface-variant">
+            <div className="mb-1.5 font-bold text-on-surface">One item per line</div>
+            <div className="grid gap-1" style={{ gridTemplateColumns: "auto 1fr" }}>
+              <span className="font-mono text-nhs-blue">## </span><span>subheading</span>
+              <span className="font-mono text-nhs-blue">- </span><span>bullet point</span>
+              <span className="font-mono text-nhs-blue">1. </span><span>numbered step</span>
+              <span className="font-mono text-nhs-blue">::</span><span>splits a line into label and value (Bleep :: 051)</span>
+              <span className="font-mono text-nhs-blue">! </span><span>amber warning box</span>
+              <span className="font-mono text-nhs-blue">!! </span><span>red critical box</span>
+            </div>
+            <div className="mt-2">Anything else becomes ordinary text. Leave a blank line between groups.</div>
+          </div>
+        )}
+        <div className="flex gap-2 pt-1">
+          <button
+            onClick={() => {
+              if (!title.trim()) return;
+              const label = topic.trim() || (topics[0] ? topics[0].label : "General");
+              const match = topics.find(t => t.label.toLowerCase() === label.toLowerCase());
+              onSave({
+                title: title.trim(), textBody: body,
+                topicId: match ? match.id : slug(label),
+                topicLabel: match ? match.label : label,
+                topicIcon: match ? (match.icon || "") : icon
+              });
+            }}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded py-2.5 text-sm font-bold text-white"
+            style={{ backgroundColor: NHS }}>
+            <Save size={15} /> Save
+          </button>
+          <button onClick={onCancel} className="flex-none rounded border border-outline px-4 text-sm font-bold text-on-surface-variant">Cancel</button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+function SectionCard({ section, isAdmin, innerRef, onEdit, onReset, onRemove, onSetFiles, onUploadFile, onOpenFile }) {
+  const files = section.files || [];
+  return (
+    <Card className="scroll-mt-4">
+      <div ref={innerRef} className="flex items-start gap-3">
+        <span className="mt-0.5 flex-none rounded px-1.5 py-0.5 font-mono text-xs font-bold"
+          style={{ color: NHS, backgroundColor: NHS_TINT }}>{section.n || "•"}</span>
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-bold text-on-surface">{section.title}</div>
+          {section.edited && <div className="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-clinical-gray">Edited by the department</div>}
+        </div>
+      </div>
+      <div className="mt-3">
+        <Blocks blocks={section.blocks} />
+      </div>
+      {files.length > 0 && (
+        <div className="mt-3 flex flex-col gap-1.5 border-t border-outline-variant pt-3">
+          {files.map((m, k) => (
+            <MaterialRow key={k} material={m} index={k} isAdmin={isAdmin}
+              onOpenFile={onOpenFile} onRemove={(idx) => onSetFiles(section, files.filter((_, x) => x !== idx))} />
+          ))}
+        </div>
+      )}
+      {isAdmin && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant pt-3">
+          <FileAdder compact onUploadFile={onUploadFile} onAdd={(m) => onSetFiles(section, [...files, m])} />
+          <div className="flex flex-none items-center gap-2">
+            <button onClick={() => onEdit(section)} className="flex items-center gap-1 text-xs font-bold text-nhs-blue"><Pencil size={13} /> Edit</button>
+            {section.edited && !section.custom && (
+              <button onClick={() => onReset(section.id)} className="flex items-center gap-1 text-xs font-bold text-clinical-gray"><RotateCcw size={13} /> Undo edits</button>
+            )}
+            <ConfirmBtn label="Remove" confirmLabel="Remove section?" onConfirm={() => onRemove(section)} />
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function PageDocsCard({ files, isAdmin, onOpenFile, onUploadFile, onAdd, onRemove, label, hint }) {
+  if (!isAdmin && files.length === 0) return null;
+  return (
+    <Card>
+      <div className="flex items-center gap-1.5 font-mono text-label-caps uppercase text-clinical-gray">
+        <FileText size={12} /> {label}
+      </div>
+      {files.length > 0 && (
+        <div className="mt-2 flex flex-col gap-1.5">
+          {files.map((m, k) => (
+            <MaterialRow key={k} material={m} index={k} isAdmin={isAdmin} onOpenFile={onOpenFile} onRemove={onRemove} />
+          ))}
+        </div>
+      )}
+      {isAdmin && (
+        <div className="mt-2.5">
+          <FileAdder onUploadFile={onUploadFile} onAdd={onAdd} />
+          <p className="mt-1.5 text-xs text-clinical-gray">{hint}</p>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function ReferencePage({
+  title, subtitle, searchPlaceholder, topics, sections, pageFiles, pageDocsLabel, pageDocsHint,
+  isAdmin, emptyText, footer, jumpTo, clearJump,
+  onSaveSection, onResetSection, onRemoveSection, onSetSectionFiles,
+  onUploadFile, onOpenFile, onAddPageDoc, onRemovePageDoc
+}) {
+  const [topicId, setTopicId] = useState(null);
   const [query, setQuery] = useState("");
-  const [openIds, setOpenIds] = useState(() => new Set());
+  const [editing, setEditing] = useState(null);
   const refs = useRef({});
 
   useEffect(() => {
     if (!jumpTo) return;
-    setOpenIds(prev => { const n = new Set(prev); n.add(jumpTo); return n; });
-    const t = setTimeout(() => {
-      const el = refs.current[jumpTo];
-      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
-      clearJump();
-    }, 150);
+    const hit = sections.find(s => s.id === jumpTo);
+    if (hit) { setTopicId(hit.topicId); setQuery(""); }
+    const t = setTimeout(() => { scrollToEl(refs.current[jumpTo]); if (clearJump) clearJump(); }, 240);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jumpTo]);
 
-  const toggle = (id) => setOpenIds(prev => {
-    const n = new Set(prev);
-    if (n.has(id)) n.delete(id); else n.add(id);
-    return n;
-  });
-
   const q = query.trim().toLowerCase();
-  const matches = (s) => !q || (s.n + " " + s.title + " " + JSON.stringify(s.blocks)).toLowerCase().includes(q);
+  const hay = (s) => (String(s.n || "") + " " + s.title + " " + JSON.stringify(s.blocks)).toLowerCase();
+  const results = q ? sections.filter(s => hay(s).includes(q)) : [];
+  const topic = topics.find(t => t.id === topicId) || null;
+  const inTopic = topic ? sections.filter(s => s.topicId === topic.id) : [];
+
+  const cardProps = {
+    isAdmin, onEdit: (s) => setEditing({ section: s }), onReset: onResetSection,
+    onRemove: onRemoveSection, onSetFiles: onSetSectionFiles, onUploadFile, onOpenFile
+  };
+
+  if (editing) {
+    const s = editing.section;
+    return (
+      <div className="space-y-3">
+        <SectionForm
+          topics={topics}
+          initial={s ? {
+            id: s.id, title: s.title,
+            textBody: s.textBody != null ? s.textBody : blocksToText(s.blocks),
+            topicLabel: (topics.find(t => t.id === s.topicId) || {}).label || "",
+            topicIcon: s.topicIcon || ""
+          } : { topicLabel: topic ? topic.label : "" }}
+          onCancel={() => setEditing(null)}
+          onSave={async (data) => { await onSaveSection(s || null, data); setEditing(null); }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
+      {!topic && (
+        <div>
+          <div className="text-headline-lg-mobile text-on-surface">{title}</div>
+          <div className="text-xs text-clinical-gray">{subtitle}</div>
+        </div>
+      )}
+
       <div className="relative">
         <Search size={16} className="absolute left-3 top-3 text-clinical-gray" />
         <input
           className="w-full rounded border border-outline bg-surface-container py-2.5 pl-9 pr-3 text-sm outline-none focus:border-nhs-blue focus:ring-1 focus:ring-nhs-blue"
-          placeholder="Search the handbook (e.g. bleep, SAECU, mandible)…"
+          placeholder={searchPlaceholder}
           value={query} onChange={e => setQuery(e.target.value)}
         />
       </div>
 
-      {HANDBOOK.map(part => {
-        const secs = part.sections.filter(matches);
-        if (secs.length === 0) return null;
-        return (
-          <div key={part.part}>
-            <div className="mb-2 flex items-baseline gap-2">
-              <span className="font-mono text-xs font-bold" style={{ color: NHS }}>{part.part}</span>
-              <span className="font-mono text-label-caps uppercase text-clinical-gray">{part.label}</span>
+      {q ? (
+        <div className="space-y-2">
+          <div className="font-mono text-label-caps uppercase text-clinical-gray">
+            {results.length} match{results.length === 1 ? "" : "es"}
+          </div>
+          {results.map(s => <SectionCard key={s.id} section={s} innerRef={el => { refs.current[s.id] = el; }} {...cardProps} />)}
+          {results.length === 0 && <Card className="text-sm text-clinical-gray">Nothing matched that.</Card>}
+        </div>
+      ) : topic ? (
+        <div className="space-y-3">
+          <button onClick={() => setTopicId(null)} className="flex items-center gap-1.5 text-xs font-bold text-nhs-blue">
+            <ArrowLeft size={14} /> All topics
+          </button>
+          <div className="flex items-center gap-2.5">
+            {React.createElement(topicIcon(topic.icon), { size: 20, style: { color: NHS } })}
+            <div className="text-headline-md text-on-surface">{topic.label}</div>
+          </div>
+          {inTopic.length > 1 && (
+            <div className="flex flex-wrap gap-1.5">
+              {inTopic.map(s => (
+                <button key={s.id} onClick={() => scrollToEl(refs.current[s.id])}
+                  className="rounded-full border border-outline-variant bg-surface-container px-2.5 py-1 text-xs font-semibold text-on-surface-variant">
+                  {s.title}
+                </button>
+              ))}
             </div>
-            <div className="space-y-2">
-              {secs.map(s => {
-                const open = openIds.has(s.id) || (!!q && secs.length <= 3);
+          )}
+          <div className="space-y-2">
+            {inTopic.map(s => <SectionCard key={s.id} section={s} innerRef={el => { refs.current[s.id] = el; }} {...cardProps} />)}
+            {inTopic.length === 0 && <Card className="text-sm text-clinical-gray">Nothing in this topic yet.</Card>}
+          </div>
+          {isAdmin && (
+            <button onClick={() => setEditing({ section: null })}
+              className="flex w-full items-center justify-center gap-1.5 rounded border-2 border-dashed border-outline py-3 text-sm font-bold text-on-surface-variant">
+              <Plus size={16} /> Add a section to {topic.label}
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <PageDocsCard
+            files={pageFiles} isAdmin={isAdmin} label={pageDocsLabel} hint={pageDocsHint}
+            onOpenFile={onOpenFile} onUploadFile={onUploadFile} onAdd={onAddPageDoc} onRemove={onRemovePageDoc}
+          />
+
+          {topics.length === 0 ? (
+            <Card className="text-sm text-clinical-gray">{emptyText}</Card>
+          ) : (
+            <div className="grid grid-cols-2 gap-2.5">
+              {topics.map(t => {
+                const count = sections.filter(s => s.topicId === t.id).length;
+                const Icon = topicIcon(t.icon);
                 return (
-                  <Card key={s.id} className="scroll-mt-4 p-0" >
-                    <div ref={el => { refs.current[s.id] = el; }}>
-                      <button onClick={() => toggle(s.id)} className="flex w-full items-center gap-3 p-4 text-left">
-                        <span className="flex-none rounded px-1.5 py-0.5 font-mono text-xs font-bold" style={{ color: NHS, backgroundColor: NHS_TINT }}>{s.n}</span>
-                        <span className="flex-1 text-sm font-bold text-on-surface">{s.title}</span>
-                        <ChevronDown size={18} className={"flex-none text-clinical-gray transition-transform " + (open ? "rotate-180" : "")} />
-                      </button>
-                      {open && <div className="border-t border-outline-variant p-4"><Blocks blocks={s.blocks} /></div>}
+                  <button key={t.id} onClick={() => setTopicId(t.id)}
+                    className="flex min-h-[104px] flex-col justify-between rounded-lg border border-outline-variant bg-surface-container p-3 text-left">
+                    <Icon size={22} style={{ color: NHS }} />
+                    <div>
+                      <div className="text-sm font-bold leading-tight text-on-surface">{t.label}</div>
+                      <div className="mt-0.5 flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-clinical-gray">
+                        {count} section{count === 1 ? "" : "s"} <ChevronRight size={11} />
+                      </div>
                     </div>
-                  </Card>
+                  </button>
                 );
               })}
             </div>
-          </div>
-        );
-      })}
+          )}
 
-      <p className="pt-2 text-center text-xs text-clinical-gray">From the DCT Handbook 2026/27 · made by Dr Rida Azam, DCT (2024–2025)</p>
+          {isAdmin && (
+            <button onClick={() => setEditing({ section: null })}
+              className="flex w-full items-center justify-center gap-1.5 rounded border-2 border-dashed border-outline py-3 text-sm font-bold text-on-surface-variant">
+              <Plus size={16} /> Add a section
+            </button>
+          )}
+
+          {footer && <p className="pt-1 text-center text-xs text-clinical-gray">{footer}</p>}
+        </div>
+      )}
     </div>
+  );
+}
+
+/* ================= Handbook ================= */
+function HandbookTab({
+  jumpTo, clearJump, edits, isAdmin, pageFiles,
+  onSaveSection, onResetSection, onRemoveSection, onSetSectionFiles,
+  onUploadFile, onOpenFile, onAddPageDoc, onRemovePageDoc
+}) {
+  const editById = {};
+  edits.forEach(e => { editById[e.id] = e; });
+
+  const base = HANDBOOK.flatMap(p => p.sections.map(s => ({ ...s, topicId: TOPIC_OF[s.id] || "other" })));
+  const merged = base.map(s => {
+    const e = editById[s.id];
+    if (!e) return s;
+    if (e.hidden) return null;
+    return {
+      ...s,
+      title: e.title || s.title,
+      textBody: e.textBody,
+      blocks: e.textBody != null ? textToBlocks(e.textBody) : s.blocks,
+      topicId: e.topicId || s.topicId,
+      files: e.files || [],
+      edited: e.textBody != null && e.textBody !== blocksToText(s.blocks)
+    };
+  }).filter(Boolean);
+
+  const customs = edits.filter(e => e.custom).map(e => ({
+    id: e.id, n: null, title: e.title || "Untitled",
+    textBody: e.textBody, blocks: textToBlocks(e.textBody || ""),
+    topicId: e.topicId || "other", topicIcon: e.topicIcon || "",
+    files: e.files || [], custom: true, edited: true
+  }));
+
+  const sections = [...merged, ...customs];
+  const topics = [...HANDBOOK_TOPICS];
+  sections.forEach(s => {
+    if (topics.some(t => t.id === s.topicId)) return;
+    const e = editById[s.id] || {};
+    topics.push({ id: s.topicId, label: e.topicLabel || s.title, icon: e.topicIcon || "FileText" });
+  });
+
+  return (
+    <ReferencePage
+      title="Handbook" subtitle="Pick a topic — everything from the DCT handbook, grouped"
+      searchPlaceholder="Search the handbook (e.g. bleep, SAECU, mandible)…"
+      topics={topics.filter(t => sections.some(s => s.topicId === t.id))}
+      sections={sections}
+      pageFiles={pageFiles}
+      pageDocsLabel="The handbook as a document"
+      pageDocsHint="Upload the handbook PDF (up to 15 MB) or paste a link to it. Everyone can open it from here."
+      isAdmin={isAdmin}
+      jumpTo={jumpTo} clearJump={clearJump}
+      onSaveSection={onSaveSection} onResetSection={onResetSection}
+      onRemoveSection={onRemoveSection} onSetSectionFiles={onSetSectionFiles}
+      onUploadFile={onUploadFile} onOpenFile={onOpenFile}
+      onAddPageDoc={onAddPageDoc} onRemovePageDoc={onRemovePageDoc}
+      footer="From the DCT Handbook 2026/27 · made by Dr Rida Azam, DCT (2024–2025)"
+    />
+  );
+}
+
+/* ================= Night SHO ================= */
+function NightsTab({
+  sections, isAdmin, pageFiles,
+  onSaveSection, onRemoveSection, onSetSectionFiles,
+  onUploadFile, onOpenFile, onAddPageDoc, onRemovePageDoc
+}) {
+  const ordered = [...sections].sort((a, b) => (a.order || 0) - (b.order || 0) || (a.at || 0) - (b.at || 0));
+  const list = ordered.map(s => ({
+    id: s.id, n: null, title: s.title || "Untitled",
+    textBody: s.textBody, blocks: textToBlocks(s.textBody || ""),
+    topicId: s.topicId || "general", topicIcon: s.topicIcon || "",
+    files: s.files || [], custom: true
+  }));
+  const topics = [];
+  ordered.forEach(s => {
+    const id = s.topicId || "general";
+    if (topics.some(t => t.id === id)) return;
+    topics.push({ id, label: s.topicLabel || "General", icon: s.topicIcon || "Moon" });
+  });
+
+  return (
+    <ReferencePage
+      title="Night SHO" subtitle="What the night team needs from OMFS — nothing more"
+      searchPlaceholder="Search the night guide (e.g. bleep, swelling, admit)…"
+      topics={topics} sections={list}
+      pageFiles={pageFiles}
+      pageDocsLabel="Night SHO handbook"
+      pageDocsHint="Upload the Night SHO handbook PDF (up to 15 MB) or paste a link. Everyone can open it from here."
+      isAdmin={isAdmin}
+      emptyText={isAdmin
+        ? "Nothing here yet. Upload the Night SHO handbook above, then add sections — a tile appears for each topic you name."
+        : "Nothing here yet — the seniors are still putting this page together."}
+      onSaveSection={onSaveSection} onRemoveSection={onRemoveSection} onSetSectionFiles={onSetSectionFiles}
+      onUploadFile={onUploadFile} onOpenFile={onOpenFile}
+      onAddPageDoc={onAddPageDoc} onRemovePageDoc={onRemovePageDoc}
+    />
   );
 }
 
@@ -2611,10 +3383,259 @@ function AdminTab({ me, users, pending, onApprove, onReject, onPromote, onDemote
           <Info size={14} className="mt-0.5 flex-none" />
           <span>
             <b>Interface: {BUILD}.</b>{" "}
-            Notices are posted from the Home tab; guidelines, SOPs and protocols from the Noticeboard tab (Updates); rotas from the Rota tab; teaching sessions from the Teaching tab. Keep patient-identifiable information out of every part of this app.
+            Notices are posted from the Home tab; guidelines, SOPs and protocols from the Noticeboard tab (Updates); rotas from the Rota tab; teaching sessions from the Teaching page (the Teaching tile on Home). Handbook and Night SHO sections are edited in place — open a topic and use Edit, or add a section at the bottom of any topic. On-call swaps arrive here for approval once the other doctor has agreed: open On-call swaps on Home, approve it, then update the rota sheet and the NHS system by hand. Keep patient-identifiable information out of every part of this app.
           </span>
         </div>
       </Card>
+    </div>
+  );
+}
+
+/* ================= On-call swaps ================= */
+function SwapStatusTag({ status }) {
+  const meta = SWAP_STATUS[status] || SWAP_STATUS.pending_peer;
+  return (
+    <span className={"flex-none rounded-full border px-2 py-0.5 text-label-status " + SWAP_TONE[meta.tone]}>
+      {meta.label}
+    </span>
+  );
+}
+
+function SwapShiftLine({ who, date, shift }) {
+  return (
+    <div className="min-w-0">
+      <div className="font-mono text-[10px] uppercase tracking-wider text-clinical-gray">{who}</div>
+      <div className="text-sm font-bold text-on-surface">{shift}</div>
+      <div className="text-xs text-clinical-gray">{swapDate(date) || "date to confirm"}</div>
+    </div>
+  );
+}
+
+function SwapCard({ swap, me, onPeerRespond, onAdminRespond, onCancel, onMarkRotaUpdated }) {
+  const [declining, setDeclining] = useState(false);
+  const [reason, setReason] = useState("");
+  const iAmPeer = swap.toUn === me.username;
+  const iAmFrom = swap.fromUn === me.username;
+  const needsMe = swapNeedsMe(swap, me);
+
+  return (
+    <Card className={needsMe ? "border-l-4 border-l-nhs-blue" : ""}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 text-sm font-bold text-on-surface">
+          {swap.fromName} <span className="font-normal text-clinical-gray">→</span> {swap.toName}
+        </div>
+        <SwapStatusTag status={swap.status} />
+      </div>
+
+      <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <SwapShiftLine who={swap.fromName + " gives up"} date={swap.mineDate} shift={swap.mineShift} />
+        <ArrowRight size={16} className="flex-none text-clinical-gray" />
+        {swap.theirsShift
+          ? <SwapShiftLine who={swap.toName + " gives up"} date={swap.theirsDate} shift={swap.theirsShift} />
+          : <div className="min-w-0">
+              <div className="font-mono text-[10px] uppercase tracking-wider text-clinical-gray">Cover only</div>
+              <div className="text-sm font-bold text-on-surface">{swap.toName} covers it</div>
+              <div className="text-xs text-clinical-gray">nothing back in exchange</div>
+            </div>}
+      </div>
+
+      {swap.note && <div className="mt-3 rounded border border-outline-variant bg-surface p-2.5 text-sm text-on-surface-variant">{swap.note}</div>}
+
+      <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 border-t border-outline-variant pt-2.5 font-mono text-[10px] uppercase tracking-wider text-clinical-gray">
+        <span>Asked {new Date(swap.at).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}</span>
+        {swap.peerAt && <span>{swap.status === "declined_peer" ? "Declined" : "Agreed"} {new Date(swap.peerAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}</span>}
+        {swap.adminAt && <span>{swap.status === "approved" ? "Approved" : "Reviewed"} by {swap.adminName}</span>}
+        {swap.rotaUpdated && <span className="text-nhs-blue">Rota sheet updated</span>}
+      </div>
+
+      {swap.declineReason && (
+        <div className="mt-2 text-xs text-on-danger-container">Reason: {swap.declineReason}</div>
+      )}
+
+      {swap.status === "pending_peer" && iAmPeer && (
+        <div className="mt-3 flex gap-2">
+          <button onClick={() => onPeerRespond(swap, true)}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded py-2.5 text-sm font-bold text-white" style={{ backgroundColor: NHS }}>
+            <Check size={15} /> Agree to swap
+          </button>
+          <button onClick={() => onPeerRespond(swap, false)}
+            className="flex-none rounded border border-danger-outline px-4 text-sm font-bold text-danger">Decline</button>
+        </div>
+      )}
+
+      {swap.status === "pending_admin" && me.isAdmin && (
+        declining ? (
+          <div className="mt-3 flex flex-col gap-2">
+            <input className={inputCls} placeholder="Why it can't go ahead (optional)" value={reason} onChange={e => setReason(e.target.value)} autoFocus />
+            <div className="flex gap-2">
+              <button onClick={() => { onAdminRespond(swap, false, reason); setDeclining(false); }}
+                className="flex-1 rounded bg-danger py-2.5 text-sm font-bold text-white">Confirm — not approved</button>
+              <button onClick={() => setDeclining(false)} className="flex-none rounded border border-outline px-4 text-sm font-bold text-on-surface-variant">Back</button>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-3">
+            <div className="mb-2 flex gap-2 rounded border border-warn-outline bg-warn-container p-2.5 text-xs leading-relaxed text-on-warn-container">
+              <AlertTriangle size={14} className="mt-0.5 flex-none" />
+              <span>Approving publishes this swap to the whole team. The rota sheet and the NHS system still need updating by hand.</span>
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => onAdminRespond(swap, true)}
+                className="flex flex-1 items-center justify-center gap-1.5 rounded py-2.5 text-sm font-bold text-white" style={{ backgroundColor: NHS }}>
+                <ShieldCheck size={15} /> Approve
+              </button>
+              <button onClick={() => setDeclining(true)}
+                className="flex-none rounded border border-danger-outline px-4 text-sm font-bold text-danger">Decline</button>
+            </div>
+          </div>
+        )
+      )}
+
+      {swap.status === "approved" && me.isAdmin && !swap.rotaUpdated && (
+        <button onClick={() => onMarkRotaUpdated(swap)}
+          className="mt-3 flex w-full items-center justify-center gap-1.5 rounded border border-nhs-blue py-2 text-label-status text-nhs-blue">
+          <Check size={14} /> Mark the rota sheet as updated
+        </button>
+      )}
+
+      {iAmFrom && (swap.status === "pending_peer" || swap.status === "pending_admin") && (
+        <div className="mt-2 flex justify-end">
+          <ConfirmBtn label="Withdraw request" confirmLabel="Withdraw it?" onConfirm={() => onCancel(swap)} />
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function SwapForm({ me, directory, onCreate, onCancel }) {
+  const peers = directory.filter(d => d.username !== me.username);
+  const [toUn, setToUn] = useState(peers[0] ? peers[0].username : "");
+  const [mineShift, setMineShift] = useState(SWAP_SHIFTS[0]);
+  const [mineDate, setMineDate] = useState("");
+  const [swapBack, setSwapBack] = useState(true);
+  const [theirsShift, setTheirsShift] = useState(SWAP_SHIFTS[0]);
+  const [theirsDate, setTheirsDate] = useState("");
+  const [note, setNote] = useState("");
+  const ready = toUn && mineDate && (!swapBack || theirsDate);
+
+  return (
+    <Card className="border-l-4 border-l-nhs-blue">
+      <div className="mb-3 font-mono text-label-caps uppercase text-clinical-gray">New swap request</div>
+      <div className="flex flex-col gap-3">
+        <div>
+          <div className="mb-1 text-xs font-bold text-clinical-gray">Swap with</div>
+          <select className={inputCls} value={toUn} onChange={e => setToUn(e.target.value)}>
+            {peers.length === 0 && <option value="">No colleagues in the app yet</option>}
+            {peers.map(p => <option key={p.username} value={p.username}>{p.name}</option>)}
+          </select>
+        </div>
+
+        <div className="rounded border border-outline-variant bg-surface p-3">
+          <div className="mb-2 font-mono text-[10px] uppercase tracking-wider text-clinical-gray">The shift you want covered</div>
+          <div className="flex flex-col gap-2">
+            <select className={inputCls} value={mineShift} onChange={e => setMineShift(e.target.value)}>
+              {SWAP_SHIFTS.map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
+            <input type="date" className={inputCls} value={mineDate} onChange={e => setMineDate(e.target.value)} />
+          </div>
+        </div>
+
+        <label className="flex items-center gap-2.5 text-sm text-on-surface-variant">
+          <input type="checkbox" checked={swapBack} onChange={e => setSwapBack(e.target.checked)} className="h-4 w-4 accent-nhs-blue" />
+          I'll take one of theirs in exchange
+        </label>
+
+        {swapBack && (
+          <div className="rounded border border-outline-variant bg-surface p-3">
+            <div className="mb-2 font-mono text-[10px] uppercase tracking-wider text-clinical-gray">The shift you'll take instead</div>
+            <div className="flex flex-col gap-2">
+              <select className={inputCls} value={theirsShift} onChange={e => setTheirsShift(e.target.value)}>
+                {SWAP_SHIFTS.map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+              <input type="date" className={inputCls} value={theirsDate} onChange={e => setTheirsDate(e.target.value)} />
+            </div>
+          </div>
+        )}
+
+        <textarea className={inputCls + " min-h-[70px]"} placeholder="Anything the admin should know (optional)" value={note} onChange={e => setNote(e.target.value)} />
+
+        <div className="flex gap-2">
+          <button disabled={!ready}
+            onClick={() => onCreate({
+              toUn, mineShift, mineDate,
+              theirsShift: swapBack ? theirsShift : "", theirsDate: swapBack ? theirsDate : "",
+              note
+            })}
+            className="flex-1 rounded py-2.5 text-sm font-bold text-white disabled:opacity-60" style={{ backgroundColor: NHS }}>
+            Send request
+          </button>
+          <button onClick={onCancel} className="flex-none rounded border border-outline px-4 text-sm font-bold text-on-surface-variant">Cancel</button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+function SwapsTab({ swaps, me, directory, onBack, onCreate, onPeerRespond, onAdminRespond, onCancel, onMarkRotaUpdated }) {
+  const [adding, setAdding] = useState(false);
+  const [view, setView] = useState("mine");
+
+  const needsMe = swaps.filter(s => swapNeedsMe(s, me));
+  const mine = swaps.filter(s => (s.fromUn === me.username || s.toUn === me.username) && !swapNeedsMe(s, me));
+  const approved = swaps.filter(s => s.status === "approved");
+  const cardProps = { me, onPeerRespond, onAdminRespond, onCancel, onMarkRotaUpdated };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-2">
+        <button onClick={onBack} className="-ml-1 flex-none rounded p-1 text-clinical-gray"><ChevronLeft size={22} /></button>
+        <div>
+          <div className="text-headline-lg-mobile text-on-surface">On-call swaps</div>
+          <div className="text-xs text-clinical-gray">Your colleague agrees, then an admin approves</div>
+        </div>
+      </div>
+
+      {needsMe.length > 0 && (
+        <div className="space-y-2">
+          <div className="font-mono text-label-caps uppercase text-clinical-gray">Needs you ({needsMe.length})</div>
+          {needsMe.map(s => <SwapCard key={s.id} swap={s} {...cardProps} />)}
+        </div>
+      )}
+
+      {adding ? (
+        <SwapForm me={me} directory={directory} onCancel={() => setAdding(false)}
+          onCreate={async (data) => { await onCreate(data); setAdding(false); }} />
+      ) : (
+        <button onClick={() => setAdding(true)}
+          className="flex w-full items-center justify-center gap-1.5 rounded py-3 text-sm font-bold text-white" style={{ backgroundColor: NHS }}>
+          <Plus size={16} /> Request a swap
+        </button>
+      )}
+
+      <div className="flex rounded border border-outline-variant bg-surface-container p-1">
+        {[["mine", "My swaps"], ["all", "Department"]].map(([v, l]) => (
+          <button key={v} onClick={() => setView(v)}
+            className={"flex-1 rounded py-2 text-label-status " + (view === v ? "text-white" : "text-clinical-gray")}
+            style={view === v ? { backgroundColor: NHS } : {}}>
+            {l}
+          </button>
+        ))}
+      </div>
+
+      {view === "mine" ? (
+        <div className="space-y-2">
+          {mine.length === 0
+            ? <Card className="text-sm text-clinical-gray">Nothing yet. Requests you send or receive stay here — agreed, approved or declined.</Card>
+            : mine.map(s => <SwapCard key={s.id} swap={s} {...cardProps} />)}
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <div className="text-xs text-clinical-gray">Swaps become visible to everyone once an admin has approved them.</div>
+          {approved.length === 0
+            ? <Card className="text-sm text-clinical-gray">No approved swaps yet.</Card>
+            : approved.map(s => <SwapCard key={s.id} swap={s} {...cardProps} />)}
+        </div>
+      )}
     </div>
   );
 }
@@ -2821,7 +3842,7 @@ function AttendanceSummary({ sessions, me, directory, isAdmin }) {
   );
 }
 
-function TeachingTab({ sessions, isAdmin, me, directory, onUpload, onSaveLink, onDelete, onToggleAttendance, onAddMaterial, onRemoveMaterial, onUploadFile, onOpenFile }) {
+function TeachingTab({ sessions, isAdmin, me, directory, onUpload, onSaveLink, onDelete, onToggleAttendance, onAddMaterial, onRemoveMaterial, onUploadFile, onOpenFile, onBack }) {
   const [busy, setBusy] = useState(false);
   const fileRef = useRef(null);
   const pick = () => fileRef.current && fileRef.current.click();
@@ -2849,9 +3870,12 @@ function TeachingTab({ sessions, isAdmin, me, directory, onUpload, onSaveLink, o
 
   return (
     <div className="space-y-4">
-      <div>
-        <div className="text-headline-lg-mobile text-on-surface">DCT Teaching</div>
-        <div className="text-xs text-clinical-gray">{upcoming.length} upcoming session{upcoming.length === 1 ? "" : "s"}</div>
+      <div className="flex items-center gap-2">
+        <button onClick={onBack} className="-ml-1 flex-none rounded p-1 text-clinical-gray"><ChevronLeft size={22} /></button>
+        <div>
+          <div className="text-headline-lg-mobile text-on-surface">DCT Teaching</div>
+          <div className="text-xs text-clinical-gray">{upcoming.length} upcoming session{upcoming.length === 1 ? "" : "s"}</div>
+        </div>
       </div>
 
       {sessions.length > 0 && <AttendanceSummary sessions={sessions} me={me} directory={directory} isAdmin={isAdmin} />}
