@@ -6,7 +6,7 @@ import {
   Link2, GraduationCap, ClipboardCheck, Video, Settings2, Stethoscope, Bell,
   BellOff, Image as ImageIcon, Camera, Moon, Sun, Download, Paperclip, UserCheck, FileText,
   ChevronRight, ArrowLeft, Phone, Syringe, Baby, Building2, ClipboardList, CalendarPlus,
-  Monitor, Mail, RotateCcw, Save, Repeat, ArrowRight, Lock, MessageCircle, MapPin, Clock
+  Monitor, Mail, RotateCcw, Save, Repeat, ArrowRight, Lock, MessageCircle, MapPin, Clock, User
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import {
@@ -31,7 +31,51 @@ async function sha256(text) {
     return "x" + h.toString(16);
   }
 }
-const BUILD = "Clinical Pulse · v2.5";
+const BUILD = "Clinical Pulse · v2.6";
+const initialsOf = (name) => String(name || "").trim().split(/\s+/).map(w => w[0] || "").slice(0, 2).join("").toUpperCase();
+/* A profile picture is stored as a small square JPEG data URL on the user's own document —
+   192px at q0.72 is ~10 KB, so it travels with the directory without needing Firebase Storage. */
+const AVATAR_TINTS = [
+  { id: "blue", label: "NHS blue", bg: "var(--nhs-tint)", fg: "var(--on-nhs-tint)" },
+  { id: "solid", label: "Solid", bg: "var(--nhs-blue)", fg: "#ffffff" },
+  { id: "sand", label: "Sand", bg: "var(--warn-container)", fg: "var(--on-warn-container)" },
+  { id: "rose", label: "Rose", bg: "var(--danger-container)", fg: "var(--on-danger-container)" },
+  { id: "slate", label: "Slate", bg: "var(--surface-container-high)", fg: "var(--on-surface-variant)" }
+];
+const tintOf = (id) => AVATAR_TINTS.find(t => t.id === id) || AVATAR_TINTS[0];
+async function readAvatarImage(file) {
+  const dataUrl = await new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(fr.result);
+    fr.onerror = () => rej(new Error("read failed"));
+    fr.readAsDataURL(file);
+  });
+  const img = await new Promise((res, rej) => {
+    const i = new Image();
+    i.onload = () => res(i);
+    i.onerror = () => rej(new Error("not an image"));
+    i.src = dataUrl;
+  });
+  const S = 192;
+  const canvas = document.createElement("canvas");
+  canvas.width = S; canvas.height = S;
+  const side = Math.min(img.width, img.height);
+  canvas.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, S, S);
+  return canvas.toDataURL("image/jpeg", 0.72);
+}
+function Avatar({ person, size = 36, ring }) {
+  const p = person || {};
+  const t = tintOf(p.avatarColor);
+  const base = { width: size, height: size };
+  if (ring) { base.boxShadow = "0 0 0 2px var(--surface-container), 0 0 0 3px " + NHS; }
+  if (p.avatar) return <img src={p.avatar} alt="" className="flex-none rounded-full object-cover" style={base} />;
+  return (
+    <div className="flex flex-none items-center justify-center rounded-full font-mono font-semibold uppercase"
+      style={{ ...base, backgroundColor: t.bg, color: t.fg, fontSize: Math.round(size * 0.34) }}>
+      {initialsOf(p.name)}
+    </div>
+  );
+}
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 function fmtWhen(ts) {
   const d = new Date(ts); const now = new Date();
@@ -112,6 +156,48 @@ function rotaDateList(rota) {
     .map(([col, iso]) => ({ col: Number(col), date: new Date(iso) }))
     .sort((a, b) => a.date - b.date);
 }
+/* Which uploaded rota actually covers a given day. Rotas arrive newest-upload-first, but the
+   order they were uploaded in says nothing about which week each sheet is for — so pick by the
+   dates inside the sheet, never by upload time. Prefers a covering rota that has its on-call rows
+   mapped; falls back to the next rota starting after that day, then the most recent finished one. */
+function rotaSpan(rota) {
+  const list = rotaDateList(rota);
+  return list.length ? { start: list[0].date, end: list[list.length - 1].date } : null;
+}
+function pickRotaForDate(rotas, date) {
+  const all = rotas || [];
+  const dated = all.filter(r => rotaSpan(r));
+  if (!dated.length) return { rota: all[0] || null, covers: false, next: null };
+  const covering = dated.filter(r => findColumnForDate(r, date) !== null);
+  if (covering.length) {
+    const mapped = covering.filter(r => r.roleMapping);
+    const pool = mapped.length ? mapped : covering;
+    return { rota: pool.slice().sort((a, b) => (b.at || 0) - (a.at || 0))[0], covers: true, next: null };
+  }
+  const upcoming = dated
+    .filter(r => rotaSpan(r).start > date)
+    .sort((a, b) => rotaSpan(a).start - rotaSpan(b).start);
+  if (upcoming.length) return { rota: upcoming[0], covers: false, next: upcoming[0] };
+  const past = dated.slice().sort((a, b) => rotaSpan(b).end - rotaSpan(a).end);
+  return { rota: past[0], covers: false, next: null };
+}
+/* Rotas in week order for the picker — earliest week first, undated sheets last. */
+function rotasInWeekOrder(rotas) {
+  return (rotas || []).slice().sort((a, b) => {
+    const sa = rotaSpan(a), sb = rotaSpan(b);
+    if (sa && sb) return sa.start - sb.start;
+    if (sa) return -1;
+    if (sb) return 1;
+    return (a.at || 0) - (b.at || 0);
+  });
+}
+const spanLabel = (rota) => {
+  const s = rotaSpan(rota);
+  if (!s) return "";
+  const f = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return s.start.toDateString() === s.end.toDateString() ? f(s.start) : f(s.start) + " – " + f(s.end);
+};
+
 /* A day's full column range — from its own date column up to (but not including) the next
    day's date column, so AM/PM (or any other) sub-columns for the same day are included. */
 function getDaySpan(rota, anchorCol) {
@@ -222,6 +308,8 @@ const SWAP_SHIFTS = [
   "Other (see note)"
 ];
 const SWAP_STATUS = {
+  open: { label: "Open — anyone can pick it up", tone: "flat" },
+  pending_requester: { label: "Waiting for the requester", tone: "warn" },
   pending_peer: { label: "Waiting for colleague", tone: "warn" },
   pending_admin: { label: "Waiting for admin", tone: "warn" },
   approved: { label: "Approved", tone: "ok" },
@@ -240,7 +328,9 @@ const swapDate = (iso) => iso
   : "";
 const swapNeedsMe = (s, me) =>
   (s.status === "pending_peer" && s.toUn === me.username) ||
+  (s.status === "pending_requester" && s.fromUn === me.username) ||
   (s.status === "pending_admin" && me.isAdmin);
+const SWAP_OFFICIAL_NOTE = "This doesn't replace the official email to your rota team or manager — it's just to find someone available without messaging everyone one by one.";
 
 const GUIDE_CATS = ["Guideline", "SOP", "Protocol", "Reminder", "Teaching", "Other"];
 
@@ -1278,10 +1368,16 @@ export default function OMFSApp() {
       },
       (err) => console.error("pageDocs listener:", err)
     );
-    // lightweight directory (name + username only, used for @mentions) — everyone can see who's in the team
+    // the team directory — name, grade and profile picture, used for @mentions, DMs and profile cards
     const unsubD = onSnapshot(
       collection(db, "users"),
-      (snap) => setDirectory(snap.docs.map(d => ({ username: d.id, name: d.data().name }))),
+      (snap) => setDirectory(snap.docs.map(d => {
+        const u = d.data();
+        return {
+          username: d.id, name: u.name, role: u.role || "", designation: u.designation || "",
+          intro: u.intro || "", avatar: u.avatar || "", avatarColor: u.avatarColor || "blue"
+        };
+      })),
       (err) => console.error("directory listener:", err)
     );
     return () => {
@@ -1475,6 +1571,41 @@ export default function OMFSApp() {
   const logout = () => {
     localStorage.removeItem("omfs-session");
     setMe(null); setPhase("auth"); setTab("home");
+  };
+
+  /* ---------- my profile ---------- */
+  const saveProfile = async (data) => {
+    if (!String(data.name || "").trim()) { toast("A name is needed"); return; }
+    const patch = {
+      name: data.name.trim(), role: data.role || me.role || "",
+      designation: String(data.designation || "").trim(),
+      intro: String(data.intro || "").trim(),
+      avatar: data.avatar || "", avatarColor: data.avatarColor || "blue"
+    };
+    try {
+      await updateDoc(doc(db, "users", me.username), patch);
+      setMe(m => ({ ...m, ...patch }));
+      toast("Profile saved");
+    } catch (e) { console.error(e); toast("Couldn't save your profile"); }
+  };
+  /* Username is the account's key, so a change copies the account across and re-points the session.
+     Older chat messages keep the name they were sent under — the profile screen says so. */
+  const changeMyUsername = async (nextRaw) => {
+    const next = String(nextRaw || "").trim().toLowerCase();
+    if (!/^[a-z0-9._-]{3,20}$/.test(next)) { toast("Username: 3–20 characters, letters/numbers/dots"); return false; }
+    if (next === me.username) return false;
+    try {
+      const [uSnap, pSnap] = await Promise.all([getDoc(doc(db, "users", next)), getDoc(doc(db, "pending", next))]);
+      if (uSnap.exists() || pSnap.exists()) { toast("That username is taken"); return false; }
+      const mine = await getDoc(doc(db, "users", me.username));
+      if (!mine.exists()) { toast("Couldn't find your account"); return false; }
+      await setDoc(doc(db, "users", next), { ...mine.data(), username: next });
+      await deleteDoc(doc(db, "users", me.username));
+      localStorage.setItem("omfs-session", JSON.stringify({ username: next }));
+      setMe(m => ({ ...m, username: next }));
+      toast("Username changed — use it to log in from now on");
+      return true;
+    } catch (e) { console.error(e); toast("Couldn't change your username"); return false; }
   };
 
   /* ---------- notices & guides ---------- */
@@ -1717,17 +1848,45 @@ export default function OMFSApp() {
      swaps are visible department-wide; everyone involved keeps the full history either way. */
   const createSwap = async (data) => {
     const peer = directory.find(d => d.username === data.toUn);
+    const isOpen = !!data.open;
     try {
       await addDoc(collection(db, "swaps"), {
         fromUn: me.username, fromName: me.name, fromRole: me.role,
-        toUn: data.toUn, toName: peer ? peer.name : data.toUn,
+        toUn: isOpen ? "" : data.toUn, toName: isOpen ? "" : (peer ? peer.name : data.toUn),
+        open: isOpen, wantsBack: !!data.theirsShift,
         mineDate: data.mineDate, mineShift: data.mineShift,
         theirsDate: data.theirsDate || "", theirsShift: data.theirsShift || "",
         note: data.note || "",
-        status: "pending_peer", at: Date.now(), rotaUpdated: false
+        status: isOpen ? "open" : "pending_peer", at: Date.now(), rotaUpdated: false
       });
-      toast((peer ? peer.name : "They") + " will be asked to agree first");
+      toast(isOpen ? "Posted — anyone in the department can pick it up" : (peer ? peer.name : "They") + " will be asked to agree first");
     } catch (e) { console.error(e); toast("Couldn't send that request"); }
+  };
+  /* An open request: someone offers to take it, then the person who asked confirms, then an admin approves. */
+  const offerOnSwap = async (swap) => {
+    try {
+      await updateDoc(doc(db, "swaps", swap.id), {
+        toUn: me.username, toName: me.name, toRole: me.role || "",
+        status: "pending_requester", offeredAt: Date.now()
+      });
+      toast(swap.fromName.split(" ")[0] + " will be asked to confirm");
+    } catch (e) { console.error(e); toast("Couldn't send that"); }
+  };
+  const requesterRespondOffer = async (swap, agreed) => {
+    try {
+      if (agreed) {
+        await updateDoc(doc(db, "swaps", swap.id), {
+          status: "pending_admin", peerAt: Date.now(), peerBy: me.name
+        });
+        toast("Agreed — an admin will approve it next");
+      } else {
+        await updateDoc(doc(db, "swaps", swap.id), {
+          status: "open", toUn: "", toName: "",
+          passedOn: [...(swap.passedOn || []), swap.toName].filter(Boolean)
+        });
+        toast("Back open for anyone else to pick up");
+      }
+    } catch (e) { console.error(e); toast("Couldn't save that"); }
   };
   const peerRespondSwap = async (swap, agreed) => {
     try {
@@ -2110,7 +2269,7 @@ export default function OMFSApp() {
   if (phase === "auth") return <AuthScreen onLogin={doLogin} onRequest={doRequest} />;
 
   const pendingCount = pending.length;
-  const initials = me && me.name ? me.name.trim().split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase() : "";
+  const todayRota = pickRotaForDate(rotas, new Date());
   const latestBoardAt = Math.max(0, ...chat.map(m => m.at || 0), ...guides.map(g => g.at || 0));
   const boardUnread = latestBoardAt > boardSeen;
   const tabs = [
@@ -2129,11 +2288,13 @@ export default function OMFSApp() {
         <header className="sticky top-0 z-30 border-b border-outline-variant bg-surface-container px-4 py-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-nhs-tint font-mono text-label-caps text-on-nhs-tint">{initials}</div>
-              <div className="min-w-0">
+              <button onClick={() => openTab("profile")} title="Your profile" className="flex-none rounded-full">
+                <Avatar person={me} size={36} ring={tab === "profile"} />
+              </button>
+              <button onClick={() => openTab("profile")} className="min-w-0 text-left">
                 <div className="truncate text-headline-md text-nhs-blue">ELHT · OMFS</div>
-                <div className="truncate font-mono text-label-caps uppercase text-clinical-gray">{me.role} · RBH &amp; BGH</div>
-              </div>
+                <div className="truncate font-mono text-label-caps uppercase text-clinical-gray">{me.designation || me.role} · RBH &amp; BGH</div>
+              </button>
             </div>
             <div className="flex flex-none items-center gap-0.5 text-clinical-gray">
               {notifPermission !== "unsupported" && notifPermission !== "granted" && (
@@ -2161,7 +2322,8 @@ export default function OMFSApp() {
               {tab === "home" && (
                 <HomeTab
                   me={me} notices={notices} isAdmin={me.isAdmin}
-                  latestRota={rotas.length ? rotas[0] : null} quickLinks={quickLinks}
+                  latestRota={todayRota.rota} rotaCovers={todayRota.covers} rotaNext={todayRota.next}
+                  quickLinks={quickLinks}
                   emergencyShortcut={emergencyShortcut}
                   onAddNotice={() => setEditor({ kind: "notice", item: null })}
                   onEditNotice={(n) => setEditor({ kind: "notice", item: n })}
@@ -2197,6 +2359,13 @@ export default function OMFSApp() {
                   onAdminRespond={adminRespondSwap} onCancel={cancelSwap}
                   onMarkRotaUpdated={markSwapRotaUpdated}
                   onDelete={deleteSwap} onClearHistory={clearSwapHistory}
+                  onOffer={offerOnSwap} onRequesterRespond={requesterRespondOffer}
+                />
+              )}
+              {tab === "profile" && (
+                <ProfileTab
+                  me={me} onBack={() => openTab("home")}
+                  onSave={saveProfile} onChangeUsername={changeMyUsername} onLogout={logout}
                 />
               )}
               {tab === "audits" && (
@@ -2447,11 +2616,20 @@ function AuthShell({ children, subtitle }) {
 const QUICK_LINK_ICONS = { ClipboardCheck, GraduationCap, Link2, BookOpen, CalendarDays, MessagesSquare, Bell };
 function iconFor(name) { return QUICK_LINK_ICONS[name] || Link2; }
 
-function OnCallBox({ rota, isAdmin, onOpenMapping }) {
+function OnCallBox({ rota, covers, next, isAdmin, onOpenMapping }) {
   if (!rota) {
     return isAdmin ? (
       <Card className="border-dashed text-sm text-clinical-gray">Upload this week's rota to show today's on-call team here.</Card>
     ) : null;
+  }
+  if (covers === false) {
+    return (
+      <Card className="text-sm text-clinical-gray">
+        {next
+          ? "None of the uploaded rotas covers today. The next one on the app is " + (next.label || "the next sheet") + " (" + spanLabel(next) + ")."
+          : "None of the uploaded rotas covers today" + (isAdmin ? " — upload the current week and this box fills in automatically." : ".")}
+      </Card>
+    );
   }
   if (!rota.roleMapping) {
     return isAdmin ? (
@@ -2467,7 +2645,7 @@ function OnCallBox({ rota, isAdmin, onOpenMapping }) {
   const onCall = getOnCallToday(rota);
   if (!onCall) {
     return isAdmin ? (
-      <Card className="text-sm text-clinical-gray">This rota doesn't cover today's date — upload the current week to populate this box.</Card>
+      <Card className="text-sm text-clinical-gray">Today is in {rota.label || "this rota"}, but its on-call rows aren't mapped yet — tap "On-call rows" on the Rota tab.</Card>
     ) : null;
   }
   return (
@@ -2737,7 +2915,7 @@ function KeyNumbersEditor({ rows, onSave, onClose }) {
   );
 }
 
-function HomeTab({ me, notices, isAdmin, latestRota, quickLinks, emergencyShortcut, onAddNotice, onEditNotice, onDeleteNotice, onJump, onOpenTeaching, onOpenSwaps, swapBadge, onOpenAudits, auditBadge, keyNumbers, onSaveKeyNumbers, onOpenMapping, onSaveQuickLink, onDeleteQuickLink, onSaveEmergencyShortcut }) {
+function HomeTab({ me, notices, isAdmin, latestRota, rotaCovers, rotaNext, quickLinks, emergencyShortcut, onAddNotice, onEditNotice, onDeleteNotice, onJump, onOpenTeaching, onOpenSwaps, swapBadge, onOpenAudits, auditBadge, keyNumbers, onSaveKeyNumbers, onOpenMapping, onSaveQuickLink, onDeleteQuickLink, onSaveEmergencyShortcut }) {
   const [openQR, setOpenQR] = useState("numbers");
   const [linkEditor, setLinkEditor] = useState(null); // {item} or {item:null} for new
   const [shortcutEditorOpen, setShortcutEditorOpen] = useState(false);
@@ -2768,7 +2946,7 @@ function HomeTab({ me, notices, isAdmin, latestRota, quickLinks, emergencyShortc
         <div className="text-sm text-clinical-gray">{new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</div>
       </div>
 
-      <OnCallBox rota={latestRota} isAdmin={isAdmin} onOpenMapping={() => onOpenMapping(latestRota)} />
+      <OnCallBox rota={latestRota} covers={rotaCovers} next={rotaNext} isAdmin={isAdmin} onOpenMapping={() => onOpenMapping(latestRota)} />
 
       <div className="group relative">
         <button onClick={() => onJump(emergencyShortcut.sectionId)} className="flex w-full items-center gap-3 rounded-lg border border-danger-outline bg-danger-container p-3 text-left">
@@ -3408,14 +3586,13 @@ function GuidesTab({ guides, isAdmin, onAdd, onEdit, onDelete }) {
 
 /* ================= Noticeboard: team chat + the seniors' updates ================= */
 const DM_SEEN_KEY = "omfs.dmSeen";
+/* eslint-disable-next-line no-unused-vars */
 function readDmSeen() {
   try { return JSON.parse(localStorage.getItem(DM_SEEN_KEY) || "{}"); } catch (e) { return {}; }
 }
 function writeDmSeen(map) {
   try { localStorage.setItem(DM_SEEN_KEY, JSON.stringify(map)); } catch (e) {}
 }
-const initialsOf = (name) => String(name || "").trim().split(/\s+/).map(w => w[0] || "").slice(0, 2).join("").toUpperCase();
-
 function BoardTab({ view, setView, chat, me, directory, onSend, onDelete, dms, onSendDm, onDeleteDm, guides, isAdmin, onAddGuide, onEditGuide, onDeleteGuide }) {
   const seen = readDmSeen();
   const dmUnread = (dms || []).filter(m => m.toUn === me.username && (m.at || 0) > (seen[m.fromUn] || 0)).length;
@@ -3482,7 +3659,7 @@ function DirectTab({ dms, me, directory, onSend, onDelete }) {
       <div className="space-y-3">
         <div className="flex items-center gap-2">
           <button onClick={() => setWithUn(null)} className="-ml-1 flex-none rounded p-1 text-clinical-gray"><ChevronLeft size={22} /></button>
-          <div className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-nhs-tint font-mono text-label-caps text-on-nhs-tint">{initialsOf(peer.name)}</div>
+          <Avatar person={peer} size={36} />
           <div className="min-w-0">
             <div className="truncate text-sm font-bold text-on-surface">{peer.name}</div>
             <div className="flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-clinical-gray">
@@ -3557,7 +3734,7 @@ function DirectTab({ dms, me, directory, onSend, onDelete }) {
         <div className="divide-y divide-outline-variant overflow-hidden rounded-lg border border-outline-variant bg-surface-container">
           {list.map(p => (
             <button key={p.username} onClick={() => setWithUn(p.username)} className="flex w-full items-center gap-3 p-3 text-left">
-              <div className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-nhs-tint font-mono text-label-caps text-on-nhs-tint">{initialsOf(p.name)}</div>
+              <Avatar person={p} size={40} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <div className="truncate text-sm font-bold text-on-surface">{p.name}</div>
@@ -3719,15 +3896,19 @@ function DaySection({ title, entries, defaultOpen }) {
 function RotaTab({ rotas, isAdmin, onUpload, onDelete, onOpenMapping }) {
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState(false);
-  const [rotaId, setRotaId] = useState(rotas.length ? rotas[0].id : null);
+  const ordered = rotasInWeekOrder(rotas);
+  const forToday = pickRotaForDate(rotas, new Date());
+  const todayId = forToday.covers && forToday.rota ? forToday.rota.id : null;
+  const [rotaId, setRotaId] = useState(forToday.rota ? forToday.rota.id : null);
   const [dayCol, setDayCol] = useState(null);
   const fileRef = useRef(null);
 
   useEffect(() => {
-    if (rotas.length && !rotaId) setRotaId(rotas[0].id);
-  }, [rotas, rotaId]);
+    if (!rotaId && forToday.rota) setRotaId(forToday.rota.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [forToday.rota && forToday.rota.id, rotaId]);
 
-  const rota = rotas.find(r => r.id === rotaId) || rotas[0] || null;
+  const rota = rotas.find(r => r.id === rotaId) || forToday.rota || null;
   const dates = rota ? rotaDateList(rota) : [];
 
   useEffect(() => {
@@ -3778,11 +3959,11 @@ function RotaTab({ rotas, isAdmin, onUpload, onDelete, onOpenMapping }) {
 
       {rotas.length > 1 && (
         <div className="flex gap-1.5 overflow-x-auto pb-1">
-          {rotas.map(r => (
+          {ordered.map(r => (
             <button key={r.id} onClick={() => setRotaId(r.id)}
               className={"flex-none rounded-full px-3 py-1.5 text-xs font-bold " + (r.id === rotaId ? "text-white" : "border border-outline-variant bg-surface-container text-on-surface-variant")}
               style={r.id === rotaId ? { backgroundColor: NHS } : {}}>
-              {r.label}
+              {r.id === todayId ? "This week · " : ""}{r.label}
             </button>
           ))}
         </div>
@@ -3791,7 +3972,7 @@ function RotaTab({ rotas, isAdmin, onUpload, onDelete, onOpenMapping }) {
       {rota && (
         <>
           <div className="flex items-center justify-between">
-            <div className="text-xs text-clinical-gray">Uploaded by {rota.by} · {fmtWhen(rota.at)}</div>
+            <div className="text-xs text-clinical-gray">{spanLabel(rota) ? spanLabel(rota) + " · " : ""}uploaded by {rota.by}</div>
             {isAdmin && (
               <button onClick={() => onOpenMapping(rota)} className="flex items-center gap-1 text-xs font-bold" style={{ color: NHS }}>
                 <Settings2 size={13} /> On-call rows
@@ -3939,6 +4120,147 @@ function AdminTab({ me, users, pending, onApprove, onReject, onPromote, onDemote
   );
 }
 
+/* ================= My profile =================
+   Reached by tapping your own avatar in the header. Everything here lives on your own user
+   document, so a change shows up for everyone else through the directory listener. */
+function ProfileTab({ me, onBack, onSave, onChangeUsername, onLogout }) {
+  const [name, setName] = useState(me.name || "");
+  const [role, setRole] = useState(me.role || ROLES[0]);
+  const [designation, setDesignation] = useState(me.designation || "");
+  const [intro, setIntro] = useState(me.intro || "");
+  const [avatar, setAvatar] = useState(me.avatar || "");
+  const [avatarColor, setAvatarColor] = useState(me.avatarColor || "blue");
+  const [unOpen, setUnOpen] = useState(false);
+  const [nextUn, setNextUn] = useState(me.username);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef(null);
+
+  const preview = { name, avatar, avatarColor };
+  const dirty =
+    name !== (me.name || "") || role !== (me.role || "") ||
+    designation !== (me.designation || "") || intro !== (me.intro || "") ||
+    avatar !== (me.avatar || "") || avatarColor !== (me.avatarColor || "blue");
+
+  const onFile = async (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    setErr(""); setBusy(true);
+    try { setAvatar(await readAvatarImage(f)); }
+    catch (x) { console.error(x); setErr("Couldn't read that image — try a JPEG or PNG."); }
+    setBusy(false);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-2">
+        <button onClick={onBack} className="-ml-1 flex-none rounded p-1 text-clinical-gray"><ChevronLeft size={22} /></button>
+        <div>
+          <div className="text-headline-lg-mobile text-on-surface">Your profile</div>
+          <div className="text-xs text-clinical-gray">How you appear to the rest of the department</div>
+        </div>
+      </div>
+
+      <Card>
+        <div className="flex items-center gap-4">
+          <Avatar person={preview} size={64} />
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-sm font-bold text-on-surface">{name || "Your name"}</div>
+            <div className="truncate text-xs text-clinical-gray">{designation || role}</div>
+            <div className="mt-0.5 truncate font-mono text-[10px] uppercase tracking-wider text-clinical-gray">@{me.username}{me.isAdmin ? " · admin" : ""}</div>
+          </div>
+        </div>
+
+        <div className="mt-4 space-y-2">
+          <input ref={fileRef} type="file" accept="image/*" onChange={onFile} className="hidden" />
+          <div className="flex gap-2">
+            <button onClick={() => fileRef.current && fileRef.current.click()} disabled={busy}
+              className="flex flex-1 items-center justify-center gap-1.5 rounded border border-nhs-blue py-2.5 text-label-status text-nhs-blue disabled:opacity-60">
+              {busy ? <Loader2 size={14} className="animate-spin" /> : <Camera size={14} />}
+              {busy ? "Reading…" : avatar ? "Change photo" : "Upload a photo"}
+            </button>
+            {avatar && (
+              <button onClick={() => setAvatar("")} className="flex-none rounded border border-outline px-4 text-label-status text-on-surface-variant">Remove</button>
+            )}
+          </div>
+          {err && <div className="text-xs text-danger">{err}</div>}
+          {!avatar && (
+            <div>
+              <div className="mb-1.5 text-xs font-bold text-clinical-gray">Or pick an initials avatar</div>
+              <div className="flex flex-wrap gap-2">
+                {AVATAR_TINTS.map(t => (
+                  <button key={t.id} onClick={() => setAvatarColor(t.id)} title={t.label}
+                    className="rounded-full p-0.5"
+                    style={avatarColor === t.id ? { boxShadow: "0 0 0 2px " + NHS } : {}}>
+                    <Avatar person={{ name: name || me.name, avatarColor: t.id }} size={38} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </Card>
+
+      <Card>
+        <div className="space-y-3">
+          <div>
+            <div className="mb-1 text-xs font-bold text-clinical-gray">Name</div>
+            <input className={inputCls} value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Amal Suresh" />
+          </div>
+          <div>
+            <div className="mb-1 text-xs font-bold text-clinical-gray">Grade</div>
+            <select className={inputCls} value={role} onChange={e => setRole(e.target.value)}>
+              {ROLES.map(r => <option key={r} value={r}>{r}</option>)}
+            </select>
+          </div>
+          <div>
+            <div className="mb-1 text-xs font-bold text-clinical-gray">Designation</div>
+            <input className={inputCls} value={designation} onChange={e => setDesignation(e.target.value)} placeholder="e.g. Specialty Doctor in OMFS" />
+            <div className="mt-1 text-xs text-clinical-gray">Shown under the department name in the header.</div>
+          </div>
+          <div>
+            <div className="mb-1 text-xs font-bold text-clinical-gray">Short intro</div>
+            <textarea className={inputCls + " min-h-[80px]"} value={intro} onChange={e => setIntro(e.target.value)}
+              placeholder="A line or two — interests, what you're working on, how best to reach you" />
+          </div>
+          <button disabled={!dirty || !name.trim()}
+            onClick={() => onSave({ name, role, designation, intro, avatar, avatarColor })}
+            className={btnPrimary + " disabled:opacity-60"} style={{ backgroundColor: NHS }}>
+            <Save size={15} className="mr-1.5 inline" /> Save profile
+          </button>
+        </div>
+      </Card>
+
+      <Card className="p-0">
+        <button onClick={() => setUnOpen(o => !o)} className="flex w-full items-center justify-between p-4">
+          <div className="text-sm font-bold text-on-surface">Change username</div>
+          <ChevronDown size={18} className={"text-clinical-gray transition-transform " + (unOpen ? "rotate-180" : "")} />
+        </button>
+        {unOpen && (
+          <div className="border-t border-outline-variant p-4 pt-3">
+            <div className="mb-2 flex gap-2 rounded border border-warn-outline bg-warn-container p-2.5 text-xs leading-relaxed text-on-warn-container">
+              <AlertTriangle size={14} className="mt-0.5 flex-none" />
+              <span>This is also your login. Messages you've already sent keep the old username on them.</span>
+            </div>
+            <input className={inputCls} value={nextUn} onChange={e => setNextUn(e.target.value.toLowerCase())} placeholder="3–20 characters, no spaces" />
+            <button disabled={!nextUn.trim() || nextUn === me.username}
+              onClick={async () => { const ok = await onChangeUsername(nextUn); if (ok) setUnOpen(false); }}
+              className="mt-2 w-full rounded border border-nhs-blue py-2.5 text-label-status text-nhs-blue disabled:opacity-60">
+              Change my username
+            </button>
+          </div>
+        )}
+      </Card>
+
+      <button onClick={onLogout} className="flex w-full items-center justify-center gap-1.5 rounded border border-outline py-2.5 text-sm font-bold text-on-surface-variant">
+        <LogOut size={15} /> Log out
+      </button>
+      <div className="pb-2 text-center font-mono text-[10px] uppercase tracking-wider text-clinical-gray">{BUILD}</div>
+    </div>
+  );
+}
+
 /* ================= On-call swaps ================= */
 function SwapStatusTag({ status }) {
   const meta = SWAP_STATUS[status] || SWAP_STATUS.pending_peer;
@@ -3959,18 +4281,20 @@ function SwapShiftLine({ who, date, shift }) {
   );
 }
 
-function SwapCard({ swap, me, onPeerRespond, onAdminRespond, onCancel, onMarkRotaUpdated, onDelete }) {
+function SwapCard({ swap, me, onPeerRespond, onAdminRespond, onCancel, onMarkRotaUpdated, onDelete, onOffer, onRequesterRespond }) {
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState("");
   const iAmPeer = swap.toUn === me.username;
   const iAmFrom = swap.fromUn === me.username;
   const needsMe = swapNeedsMe(swap, me);
+  const isOpen = swap.status === "open";
 
   return (
-    <Card className={needsMe ? "border-l-4 border-l-nhs-blue" : ""}>
+    <Card className={needsMe ? "border-l-4 border-l-nhs-blue" : (isOpen ? "border-l-4 border-l-warn-outline" : "")}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 text-sm font-bold text-on-surface">
-          {swap.fromName} <span className="font-normal text-clinical-gray">→</span> {swap.toName}
+          {swap.fromName} <span className="font-normal text-clinical-gray">→</span>{" "}
+          {swap.toName || <span className="font-normal text-clinical-gray">anyone available</span>}
         </div>
         <SwapStatusTag status={swap.status} />
       </div>
@@ -3979,10 +4303,10 @@ function SwapCard({ swap, me, onPeerRespond, onAdminRespond, onCancel, onMarkRot
         <SwapShiftLine who={swap.fromName + " gives up"} date={swap.mineDate} shift={swap.mineShift} />
         <ArrowRight size={16} className="flex-none text-clinical-gray" />
         {swap.theirsShift
-          ? <SwapShiftLine who={swap.toName + " gives up"} date={swap.theirsDate} shift={swap.theirsShift} />
+          ? <SwapShiftLine who={(swap.toName || "Whoever takes it") + " gives up"} date={swap.theirsDate} shift={swap.theirsShift} />
           : <div className="min-w-0">
               <div className="font-mono text-[10px] uppercase tracking-wider text-clinical-gray">Cover only</div>
-              <div className="text-sm font-bold text-on-surface">{swap.toName} covers it</div>
+              <div className="text-sm font-bold text-on-surface">{swap.toName || "Whoever takes it"} covers it</div>
               <div className="text-xs text-clinical-gray">nothing back in exchange</div>
             </div>}
       </div>
@@ -3998,6 +4322,42 @@ function SwapCard({ swap, me, onPeerRespond, onAdminRespond, onCancel, onMarkRot
 
       {swap.declineReason && (
         <div className="mt-2 text-xs text-on-danger-container">Reason: {swap.declineReason}</div>
+      )}
+
+      {isOpen && !iAmFrom && (
+        <button onClick={() => onOffer(swap)}
+          className="mt-3 flex w-full items-center justify-center gap-1.5 rounded py-2.5 text-sm font-bold text-white" style={{ backgroundColor: NHS }}>
+          <Check size={15} /> I can {swap.theirsShift ? "swap" : "cover"} this
+        </button>
+      )}
+
+      {isOpen && iAmFrom && (
+        <div className="mt-3 text-xs text-clinical-gray">
+          Open to the department. You'll be asked to confirm when someone offers.
+          {swap.passedOn && swap.passedOn.length > 0 && " Previously offered by " + swap.passedOn.join(", ") + "."}
+        </div>
+      )}
+
+      {swap.status === "pending_requester" && (
+        iAmFrom ? (
+          <div className="mt-3">
+            <div className="mb-2 text-sm text-on-surface-variant">
+              <strong className="text-on-surface">{swap.toName}</strong> offered to {swap.theirsShift ? "swap" : "cover"} this.
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => onRequesterRespond(swap, true)}
+                className="flex flex-1 items-center justify-center gap-1.5 rounded py-2.5 text-sm font-bold text-white" style={{ backgroundColor: NHS }}>
+                <Check size={15} /> Accept {swap.toName.split(" ")[0]}
+              </button>
+              <button onClick={() => onRequesterRespond(swap, false)}
+                className="flex-none rounded border border-outline px-4 text-sm font-bold text-on-surface-variant">Keep it open</button>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-3 text-xs text-clinical-gray">
+            {iAmPeer ? "You offered to take this — waiting for " + swap.fromName.split(" ")[0] + " to confirm." : swap.toName + " offered to take this."}
+          </div>
+        )
       )}
 
       {swap.status === "pending_peer" && iAmPeer && (
@@ -4025,7 +4385,7 @@ function SwapCard({ swap, me, onPeerRespond, onAdminRespond, onCancel, onMarkRot
           <div className="mt-3">
             <div className="mb-2 flex gap-2 rounded border border-warn-outline bg-warn-container p-2.5 text-xs leading-relaxed text-on-warn-container">
               <AlertTriangle size={14} className="mt-0.5 flex-none" />
-              <span>Approving publishes this swap to the whole team. The rota sheet and the NHS system still need updating by hand.</span>
+              <span>Approving publishes this swap to the whole team. <strong>Please update the rota sheet now the swap is agreed</strong> — the app doesn't change the rota, and the official email to the rota team is still needed.</span>
             </div>
             <div className="flex gap-2">
               <button onClick={() => onAdminRespond(swap, true)}
@@ -4063,6 +4423,7 @@ function SwapCard({ swap, me, onPeerRespond, onAdminRespond, onCancel, onMarkRot
 
 function SwapForm({ me, directory, onCreate, onCancel }) {
   const peers = directory.filter(d => d.username !== me.username);
+  const [mode, setMode] = useState("open");
   const [toUn, setToUn] = useState(peers[0] ? peers[0].username : "");
   const [mineShift, setMineShift] = useState(SWAP_SHIFTS[0]);
   const [mineDate, setMineDate] = useState("");
@@ -4070,19 +4431,37 @@ function SwapForm({ me, directory, onCreate, onCancel }) {
   const [theirsShift, setTheirsShift] = useState(SWAP_SHIFTS[0]);
   const [theirsDate, setTheirsDate] = useState("");
   const [note, setNote] = useState("");
-  const ready = toUn && mineDate && (!swapBack || theirsDate);
+  const isOpen = mode === "open";
+  const ready = mineDate && (isOpen || toUn) && (!swapBack || theirsDate || isOpen);
 
   return (
     <Card className="border-l-4 border-l-nhs-blue">
       <div className="mb-3 font-mono text-label-caps uppercase text-clinical-gray">New swap request</div>
       <div className="flex flex-col gap-3">
-        <div>
-          <div className="mb-1 text-xs font-bold text-clinical-gray">Swap with</div>
-          <select className={inputCls} value={toUn} onChange={e => setToUn(e.target.value)}>
-            {peers.length === 0 && <option value="">No colleagues in the app yet</option>}
-            {peers.map(p => <option key={p.username} value={p.username}>{p.name}</option>)}
-          </select>
+        <div className="flex rounded border border-outline-variant bg-surface p-1">
+          {[["open", "Open to anyone"], ["person", "Someone specific"]].map(([v, l]) => (
+            <button key={v} onClick={() => setMode(v)}
+              className={"flex-1 rounded py-2 text-label-status " + (mode === v ? "text-white" : "text-clinical-gray")}
+              style={mode === v ? { backgroundColor: NHS } : {}}>
+              {l}
+            </button>
+          ))}
         </div>
+
+        {isOpen ? (
+          <div className="flex gap-2 rounded border border-outline-variant bg-surface p-2.5 text-xs leading-relaxed text-on-surface-variant">
+            <Users size={14} className="mt-0.5 flex-none text-nhs-blue" />
+            <span>Everyone sees it and the first person to offer gets sent to you to confirm. {SWAP_OFFICIAL_NOTE}</span>
+          </div>
+        ) : (
+          <div>
+            <div className="mb-1 text-xs font-bold text-clinical-gray">Swap with</div>
+            <select className={inputCls} value={toUn} onChange={e => setToUn(e.target.value)}>
+              {peers.length === 0 && <option value="">No colleagues in the app yet</option>}
+              {peers.map(p => <option key={p.username} value={p.username}>{p.name}</option>)}
+            </select>
+          </div>
+        )}
 
         <div className="rounded border border-outline-variant bg-surface p-3">
           <div className="mb-2 font-mono text-[10px] uppercase tracking-wider text-clinical-gray">The shift you want covered</div>
@@ -4096,12 +4475,12 @@ function SwapForm({ me, directory, onCreate, onCancel }) {
 
         <label className="flex items-center gap-2.5 text-sm text-on-surface-variant">
           <input type="checkbox" checked={swapBack} onChange={e => setSwapBack(e.target.checked)} className="h-4 w-4 accent-nhs-blue" />
-          I'll take one of theirs in exchange
+          {isOpen ? "I want a shift back in exchange (not just cover)" : "I'll take one of theirs in exchange"}
         </label>
 
         {swapBack && (
           <div className="rounded border border-outline-variant bg-surface p-3">
-            <div className="mb-2 font-mono text-[10px] uppercase tracking-wider text-clinical-gray">The shift you'll take instead</div>
+            <div className="mb-2 font-mono text-[10px] uppercase tracking-wider text-clinical-gray">{isOpen ? "The shift you'd take instead (leave the date blank if flexible)" : "The shift you'll take instead"}</div>
             <div className="flex flex-col gap-2">
               <select className={inputCls} value={theirsShift} onChange={e => setTheirsShift(e.target.value)}>
                 {SWAP_SHIFTS.map(s => <option key={s} value={s}>{s}</option>)}
@@ -4116,12 +4495,12 @@ function SwapForm({ me, directory, onCreate, onCancel }) {
         <div className="flex gap-2">
           <button disabled={!ready}
             onClick={() => onCreate({
-              toUn, mineShift, mineDate,
+              open: isOpen, toUn: isOpen ? "" : toUn, mineShift, mineDate,
               theirsShift: swapBack ? theirsShift : "", theirsDate: swapBack ? theirsDate : "",
               note
             })}
             className="flex-1 rounded py-2.5 text-sm font-bold text-white disabled:opacity-60" style={{ backgroundColor: NHS }}>
-            Send request
+            {isOpen ? "Post to the department" : "Send request"}
           </button>
           <button onClick={onCancel} className="flex-none rounded border border-outline px-4 text-sm font-bold text-on-surface-variant">Cancel</button>
         </div>
@@ -4130,15 +4509,16 @@ function SwapForm({ me, directory, onCreate, onCancel }) {
   );
 }
 
-function SwapsTab({ swaps, me, directory, onBack, onCreate, onPeerRespond, onAdminRespond, onCancel, onMarkRotaUpdated, onDelete, onClearHistory }) {
+function SwapsTab({ swaps, me, directory, onBack, onCreate, onPeerRespond, onAdminRespond, onCancel, onMarkRotaUpdated, onDelete, onClearHistory, onOffer, onRequesterRespond }) {
   const [adding, setAdding] = useState(false);
   const [view, setView] = useState("mine");
 
   const needsMe = swaps.filter(s => swapNeedsMe(s, me));
-  const mine = swaps.filter(s => (s.fromUn === me.username || s.toUn === me.username) && !swapNeedsMe(s, me));
+  const openBoard = swaps.filter(s => s.status === "open");
+  const mine = swaps.filter(s => (s.fromUn === me.username || s.toUn === me.username) && s.status !== "open" && !swapNeedsMe(s, me));
   const approved = swaps.filter(s => s.status === "approved");
-  const resolved = swaps.filter(s => s.status !== "pending_peer" && s.status !== "pending_admin");
-  const cardProps = { me, onPeerRespond, onAdminRespond, onCancel, onMarkRotaUpdated, onDelete };
+  const resolved = swaps.filter(s => s.status !== "pending_peer" && s.status !== "pending_admin" && s.status !== "pending_requester" && s.status !== "open");
+  const cardProps = { me, onPeerRespond, onAdminRespond, onCancel, onMarkRotaUpdated, onDelete, onOffer, onRequesterRespond };
 
   return (
     <div className="space-y-4">
@@ -4146,8 +4526,13 @@ function SwapsTab({ swaps, me, directory, onBack, onCreate, onPeerRespond, onAdm
         <button onClick={onBack} className="-ml-1 flex-none rounded p-1 text-clinical-gray"><ChevronLeft size={22} /></button>
         <div>
           <div className="text-headline-lg-mobile text-on-surface">On-call swaps</div>
-          <div className="text-xs text-clinical-gray">Your colleague agrees, then an admin approves</div>
+          <div className="text-xs text-clinical-gray">A colleague agrees, then an admin approves</div>
         </div>
+      </div>
+
+      <div className="flex gap-2 rounded border border-outline-variant bg-surface-container p-3 text-xs leading-relaxed text-on-surface-variant">
+        <AlertTriangle size={14} className="mt-0.5 flex-none text-warn" />
+        <span>{SWAP_OFFICIAL_NOTE}</span>
       </div>
 
       {needsMe.length > 0 && (
@@ -4166,6 +4551,15 @@ function SwapsTab({ swaps, me, directory, onBack, onCreate, onPeerRespond, onAdm
           <Plus size={16} /> Request a swap
         </button>
       )}
+
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="font-mono text-label-caps uppercase text-clinical-gray">Open requests ({openBoard.length})</div>
+        </div>
+        {openBoard.length === 0
+          ? <Card className="text-sm text-clinical-gray">Nothing open right now. Post one above and anyone free can pick it up.</Card>
+          : openBoard.map(s => <SwapCard key={s.id} swap={s} {...cardProps} />)}
+      </div>
 
       <div className="flex rounded border border-outline-variant bg-surface-container p-1">
         {[["mine", "My swaps"], ["all", "Department"]].map(([v, l]) => (

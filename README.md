@@ -71,6 +71,28 @@ behaviour, data and Firebase setup are unchanged. What moved:
   "On call now" pill.
 - **Rota.** Day sections carry a blue accent edge.
 
+## v2.6 — profiles, open swaps, rota order fix
+
+- **Rota now picks the week by its dates, not by upload order.** The on-call box used to read
+  whichever rota was uploaded most recently, so uploading next week's sheet blanked today's
+  on-call. It now finds the uploaded rota whose own dates contain today (preferring one with its
+  on-call rows mapped), falls back to the next rota that starts after today, and only then to the
+  most recent finished one. Weeks can be uploaded in any order, as far ahead as you like. The Rota
+  tab also opens on the week covering today, lists the week chips in date order with a
+  "This week ·" marker, and shows each sheet's date range instead of its upload time.
+- **Your profile.** Tap your avatar (or the department name) in the header to open it: name, grade,
+  designation, a short intro, and either an uploaded photo or an initials avatar in one of five
+  tints. Photos are cropped square and stored at 192px (~10 KB) on your own user record, so they
+  appear for everyone — in the header, the direct-message list and message threads. Username can
+  be changed too (it's your login; earlier messages keep the old one, and the screen says so).
+- **Open swap requests.** A request can now go to the whole department instead of one person:
+  post the shift you need covered or swapped and anyone free can offer to take it. The first offer
+  goes back to you to confirm, then to an admin to approve, then it's visible to everyone —
+  declining an offer puts it back on the open board for someone else. Every screen carries the
+  reminder that this is not a substitute for the official email to the rota team or your manager,
+  and the admin approval step now says plainly that the rota sheet needs updating once a swap is
+  agreed.
+
 ## v2.5 — night guide, audits, private messages
 
 - **Night SHO page is populated.** The Abscess & Infection quick handbook is now built in as six
